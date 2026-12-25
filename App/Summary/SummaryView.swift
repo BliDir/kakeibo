@@ -167,9 +167,13 @@ struct SummaryView: View {
                 YenText(summary.taxYen)
                     .font(.title.weight(.semibold).monospacedDigit())
                     .foregroundStyle(Theme.text)
-                AdaptiveStack(spacing: Spacing.s) {
-                    taxItem(Text(verbatim: "8%"), summary.tax8Yen)
-                    taxItem(Text(verbatim: "10%"), summary.tax10Yen)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                // Side by side only when both fit on one line: squeezed into half the card, an
+                // amount broke between its digits.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s) { taxItems(summary) }
+                    VStack(alignment: .leading, spacing: 2) { taxItems(summary) }
                 }
                 .font(.caption)
                 .foregroundStyle(Theme.secondaryText)
@@ -179,6 +183,11 @@ struct SummaryView: View {
             .accessibilityIdentifier("summary.tax")
         }
         .card()
+    }
+
+    @ViewBuilder private func taxItems(_ summary: MonthSummary) -> some View {
+        taxItem(Text(verbatim: "8%"), summary.tax8Yen)
+        taxItem(Text(verbatim: "10%"), summary.tax10Yen)
     }
 
     private func taxItem(_ label: Text, _ yen: Int) -> some View {

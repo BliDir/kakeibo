@@ -53,6 +53,27 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// The 8% and 10% amounts on Summary stay on one line at the largest standard text size; side
+    /// by side in half a card they broke inside the amount ("¥12 / 7").
+    @MainActor func testSummaryTaxAmountsStayOnOneLine() {
+        let app = XCUIApplication()
+        app.launchEnvironment["KAKEIBO_IN_MEMORY_STORE"] = "1"
+        app.launchEnvironment["KAKEIBO_NO_REFINER"] = "1"
+        app.launchEnvironment["KAKEIBO_SEED_SAMPLE"] = "1"
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_JP",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch()
+        XCTAssertTrue(app.buttons["ledger.add"].waitForExistence(timeout: 5))
+        app.tabBars.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.staticTexts["summary.total"].waitForExistence(timeout: 5))
+        for rate in ["8%", "10%"] {
+            let amount = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH 'yen'", rate)).firstMatch
+            XCTAssertTrue(amount.waitForExistence(timeout: 3), rate)
+            // One line is about 25 pt here, two about 50.
+            XCTAssertLessThan(amount.frame.height, 36, "\(amount.label) wraps")
+        }
+    }
+
     /// Pay periods (PD-06): the switcher with dates, the budget card, and the export choices.
     @MainActor func testPayPeriodLedger() throws {
         try auditInBothModes("ledger, pay period", seed: true, extra: ["KAKEIBO_PAYDAY": "25"]) { app in

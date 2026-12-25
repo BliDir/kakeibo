@@ -45,6 +45,7 @@ final class KakeiboUITests: XCTestCase {
 
         app.buttons["review.save"].tap()
         XCTAssertTrue(app.staticTexts["Saved 754 yen"].waitForExistence(timeout: 5), "save confirmation")
+        showSampleReceiptMonth(app)
         XCTAssertTrue(app.buttons["ledger.row"].waitForExistence(timeout: 5))
     }
 
@@ -369,6 +370,8 @@ final class KakeiboUITests: XCTestCase {
         app.buttons["confirm.action"].tap()
 
         XCTAssertTrue(app.staticTexts["Replaced · 754 yen"].waitForExistence(timeout: 5))
+        showSampleReceiptMonth(app)
+        XCTAssertTrue(app.buttons["ledger.row"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(identifier: "ledger.row").count, 1, "one entry, not two")
         XCTAssertTrue(app.descendants(matching: .any)["ledger.total"].firstMatch.label.contains("754"))
     }
@@ -434,6 +437,7 @@ final class KakeiboUITests: XCTestCase {
         let app = launch(scan: true)
         XCTAssertTrue(app.textFields["review.amount"].waitForExistence(timeout: 30))
         app.buttons["review.save"].tap()
+        showSampleReceiptMonth(app)
         let row = app.buttons["ledger.row"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -697,6 +701,22 @@ final class KakeiboUITests: XCTestCase {
     /// Launches with an empty in-memory ledger in English, without the on-device model.
     /// With `scan`, a scan of the bundled made-up receipt starts at once; with `seed`, the ledger
     /// starts with four made-up expenses this month and one last month.
+    /// Moves the ledger from the current month back to November 2026, the date printed on the
+    /// sample receipts. Saving a receipt from another month leaves the ledger where it is.
+    @MainActor
+    private func showSampleReceiptMonth(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["ledger.previous"].waitForExistence(timeout: 5))
+        // The "Saved" banner covers the month switcher for a moment.
+        XCTAssertTrue(app.descendants(matching: .any)["banner"].firstMatch.waitForNonExistence(timeout: 10))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let now = calendar.dateComponents([.year, .month], from: .now)
+        let monthsAgo = (now.year! - 2026) * 12 + now.month! - 11
+        for _ in 0..<max(monthsAgo, 0) { app.buttons["ledger.previous"].tap() }
+        let month = app.descendants(matching: .any)["ledger.month"].firstMatch
+        XCTAssertTrue(month.label.contains("November 2026"), month.label)
+    }
+
     @MainActor
     private func launch(scan: Bool = false, ocrDelay: Double? = nil, seed: Bool = false,
                         image: String = "sample-receipt",

@@ -106,7 +106,7 @@ Per-period manual dates, a "move later" rule, multiple incomes or paydays, bonus
 
 ## Task index
 
-* M1 Period rules: PD-01 business-day calendar ([#95](https://github.com/BliDir/kakeibo/issues/95)), PD-02 pay cycle and period dates ([#96](https://github.com/BliDir/kakeibo/issues/96)), PD-03 period-aware budget, alert and insight math ([#97](https://github.com/BliDir/kakeibo/issues/97)).
+* M1 Period rules: PD-01 business-day calendar ([#95](https://github.com/BliDir/kakeibo/issues/95), closed: not needed with fixed start dates), PD-02 pay cycle and period dates ([#96](https://github.com/BliDir/kakeibo/issues/96)), PD-03 period-aware budget, alert and insight math ([#97](https://github.com/BliDir/kakeibo/issues/97)).
 * M2 Period experience: PD-04 storage, switching and wiring ([#98](https://github.com/BliDir/kakeibo/issues/98)), then in parallel PD-05 Settings pay cycle card ([#99](https://github.com/BliDir/kakeibo/issues/99)) and PD-06 period labels across screens and export ([#100](https://github.com/BliDir/kakeibo/issues/100)).
 * M3 Release verification: PD-07 ([#101](https://github.com/BliDir/kakeibo/issues/101)).
 

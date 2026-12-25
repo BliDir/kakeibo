@@ -184,6 +184,9 @@ final class AccessibilityAuditTests: XCTestCase {
             self.openAnalysis(app)
             app.buttons["analysis.driver"].firstMatch.tap()
             XCTAssertTrue(app.buttons["filtered.back"].waitForExistence(timeout: 3))
+            // The push is over once the analysis is gone: audited during it, a view that is on its
+            // way out is reported as "Dynamic Type partially unsupported", with no element.
+            XCTAssertTrue(app.buttons["analysis.back"].waitForNonExistence(timeout: 5))
         }
     }
 

@@ -214,28 +214,35 @@ public final class ExpenseRepository {
 
     // MARK: - Fetch
 
-    /// Expenses in a month (`yyyy-MM`), newest day first.
+    /// Expenses in a calendar month (`yyyy-MM`), newest day first. Screens, budgets and exports
+    /// read a period instead (`expenses(in:periods:)`).
     public func expenses(inMonth month: String) throws -> [Expense] {
         guard Self.isValidMonth(month) else { throw Error.invalidMonth(month) }
         return try fetch(prefix: month + "-")
     }
 
-    /// Expenses in a year, newest day first.
-    public func expenses(inYear year: Int) throws -> [Expense] {
-        try fetch(prefix: String(format: "%04d-", year))
+    /// Which days each period covers (PD-04): calendar months unless a payday is set. Read it
+    /// once per task and pass it to the fetches below, so one screen or file uses one set of dates.
+    public func periods() throws -> PeriodCalendar {
+        try context.periodCalendar()
     }
 
-    /// Expenses from the start of `first` up to (not including) `end`, newest day first. The
+    /// Expenses in a period, first to last day included, newest day first.
+    public func expenses(in period: LedgerMonth, periods: PeriodCalendar) throws -> [Expense] {
+        try context.expenses(in: periods.range(for: period))
+    }
+
+    /// Expenses in the `count` periods before `period` (not included), newest day first. The
     /// budget insights read their baseline history this way.
-    public func expenses(from first: LedgerMonth, before end: LedgerMonth) throws -> [Expense] {
-        guard first < end else { return [] }
-        // dayKeys are zero-padded `yyyy-MM-dd`, so string order is date order.
-        let lower = first.key + "-01", upper = end.key + "-01"
-        let descriptor = FetchDescriptor<Expense>(
-            predicate: #Predicate { $0.dayKey >= lower && $0.dayKey < upper },
-            sortBy: [SortDescriptor(\.dayKey, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
-        )
-        return try context.fetch(descriptor)
+    public func expenses(inPeriods count: Int, before period: LedgerMonth, periods: PeriodCalendar) throws -> [Expense] {
+        guard count > 0 else { return [] }
+        return try context.expenses(from: periods.range(for: periods.period(count, before: period)).startDayKey,
+                                    through: periods.range(for: period.previous).endDayKey)
+    }
+
+    /// Expenses in the 12 periods named in `year`, newest day first.
+    public func expenses(inYear year: Int, periods: PeriodCalendar) throws -> [Expense] {
+        try expenses(inPeriods: 12, before: LedgerMonth(year: year + 1, month: 1), periods: periods)
     }
 
     public func expense(id: UUID) throws -> Expense? {
@@ -360,5 +367,20 @@ public final class ExpenseRepository {
     private static func overallConfidence(of draft: ReceiptDraft, source: ExpenseSource) -> Confidence {
         guard source == .scan else { return .high }
         return [ReceiptField.storeName, .dayKey, .totalYen].map(draft.confidence(for:)).min() ?? .low
+    }
+}
+
+extension ModelContext {
+    /// Expenses in a period, first to last day included, newest day first.
+    func expenses(in range: PeriodRange) throws -> [Expense] {
+        try expenses(from: range.startDayKey, through: range.endDayKey)
+    }
+
+    fileprivate func expenses(from first: String, through last: String) throws -> [Expense] {
+        // dayKeys are zero-padded `yyyy-MM-dd`, so string order is date order.
+        try fetch(FetchDescriptor<Expense>(
+            predicate: #Predicate { $0.dayKey >= first && $0.dayKey <= last },
+            sortBy: [SortDescriptor(\.dayKey, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
+        ))
     }
 }

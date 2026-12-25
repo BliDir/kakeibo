@@ -18,6 +18,9 @@ public enum BudgetAlertIntentState: String, CaseIterable, Sendable {
 /// Rules (Kakeibo iOS v1.1 release plan, proposed defaults):
 /// - One budget per Tokyo month. Only the current month can be set, changed or removed;
 ///   past months are read-only (`Error.readOnlyMonth`).
+/// - With a payday set (PD-04), "month" means the pay period with that name, and the current
+///   one is the period containing today. Changing the pay cycle moves the current budget
+///   (`PayCycleRepository`).
 /// - Removing a budget keeps the month's row, so receipts are untouched, alert history
 ///   survives a re-add, and the template is not applied to that month later.
 /// - The template is off unless the user turns it on. It applies only to months that start
@@ -58,7 +61,7 @@ public final class BudgetRepository {
     /// on and due (and saves that). Past and future months are only read, never set up.
     public func budget(for month: LedgerMonth, now: Date) throws -> MonthlyBudget {
         if let row = try row(for: month) { return row.budget }
-        guard month == LedgerMonth(containing: now), let template = try template(),
+        guard month == (try currentMonth(now)), let template = try template(),
               month.key >= template.startMonthKey else { return .unset }
         let row = BudgetMonth(monthKey: month.key, budgetYen: template.amountYen, appliedFromTemplate: true,
                               createdAt: now, updatedAt: now)
@@ -188,7 +191,7 @@ public final class BudgetRepository {
             if case .invalid(let problem) = MonthlyBudget.validated(amountYen) { throw Error.invalidBudget(problem) }
             throw Error.invalidBudget(.notPositive)
         }
-        let start = LedgerMonth(containing: now).next.key
+        let start = try currentMonth(now).next.key
         try commit {
             if let existing {
                 existing.amountYen = amount
@@ -323,7 +326,12 @@ public final class BudgetRepository {
     // MARK: - Helpers
 
     private func requireCurrent(_ month: LedgerMonth, now: Date) throws {
-        guard month == LedgerMonth(containing: now) else { throw Error.readOnlyMonth(month.key) }
+        guard month == (try currentMonth(now)) else { throw Error.readOnlyMonth(month.key) }
+    }
+
+    /// The period containing `now`: the calendar month unless a payday is set.
+    private func currentMonth(_ now: Date) throws -> LedgerMonth {
+        try context.periodCalendar().period(containing: now)
     }
 
     /// Applies `change` and saves; on any failure rolls the context back and rethrows.

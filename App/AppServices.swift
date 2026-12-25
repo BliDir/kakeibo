@@ -12,6 +12,8 @@ final class AppServices {
     let photoStore: PhotoStore?
     let repository: ExpenseRepository
     let budgets: BudgetRepository
+    /// "Month starts on": the pay cycle every period date comes from.
+    let payCycles: PayCycleRepository
     let pipeline: ExtractionPipeline
     let settings: AppSettings
     /// Budget alerts: the user's opt-in, the iOS permission, sending and cancelling.
@@ -35,6 +37,7 @@ final class AppServices {
         self.settings = settings
         repository = ExpenseRepository(container: container, photoStore: photoStore)
         budgets = BudgetRepository(container: container)
+        payCycles = PayCycleRepository(container: container)
         notifier = BudgetNotifier(center: notificationCenter ?? SystemNotificationCenter(),
                                   settings: settings, copy: Self.notificationCopy)
         alerts = BudgetAlertCoordinator(expenses: repository, budgets: budgets, notifier: notifier)
@@ -77,12 +80,13 @@ final class AppServices {
             )
             if environment["KAKEIBO_SEED_SAMPLE"] == "1" { services.seedSample() }
             if let insight = environment["KAKEIBO_SEED_INSIGHT"] { services.seedInsight(insight) }
+            services.setPaydayIfRequested(environment)
             services.failSavesIfRequested(environment)
             if let value = environment["KAKEIBO_FAIL_BUDGET_SAVES"], var remaining = Int(value), remaining > 0 {
                 // The next n saves that change this month's budget amount fail, for the review
                 // sheet's failure and retry. Alert bookkeeping saves (B-07) are not counted.
                 let budgets = services.budgets
-                let month = LedgerMonth(containing: .now)
+                let month = ((try? services.payCycles.periods()) ?? .calendarMonths).period(containing: .now)
                 let original = (try? budgets.row(for: month))?.budgetYen
                 budgets.beforeSave = { [unowned budgets] in
                     guard remaining > 0, (try? budgets.row(for: month))?.budgetYen != original else { return }
@@ -166,6 +170,28 @@ final class AppServices {
         case "denied": InMemoryNotificationCenter(status: .denied)
         case "notDeterminedDeny": InMemoryNotificationCenter(status: .notDetermined, answer: .denied)
         default: InMemoryNotificationCenter(status: .notDetermined, answer: .allowed)
+        }
+    }
+
+    /// `KAKEIBO_PAYDAY=25|last|calendar`: sets the pay cycle as Settings will, after the sample data,
+    /// so its budget moves to the current period. With `KAKEIBO_FAIL_PAY_CYCLE_SAVES=n` the next n
+    /// changes after this one fail.
+    private func setPaydayIfRequested(_ environment: [String: String]) {
+        if let value = environment["KAKEIBO_PAYDAY"] {
+            let cycle: PayCycle? = switch value {
+            case "calendar": .calendarMonth
+            case "last": .payday(.lastDay)
+            default: Int(value).flatMap { (1...31).contains($0) ? .payday(.day($0)) : nil }
+            }
+            guard let cycle else { fatalError("KAKEIBO_PAYDAY must be 1–31, last or calendar, not \(value)") }
+            do { try payCycles.save(cycle, now: .now) } catch { fatalError("KAKEIBO_PAYDAY: \(error)") }
+        }
+        if let value = environment["KAKEIBO_FAIL_PAY_CYCLE_SAVES"], var remaining = Int(value), remaining > 0 {
+            payCycles.beforeSave = {
+                guard remaining > 0 else { return }
+                remaining -= 1
+                throw CocoaError(.fileWriteUnknown)
+            }
         }
     }
 

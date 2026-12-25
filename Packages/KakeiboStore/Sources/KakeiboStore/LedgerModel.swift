@@ -10,10 +10,15 @@ extension Expense: InsightItem {}
 ///
 /// Reads through `ExpenseRepository` and reloads whenever the repository's context saves,
 /// so the list updates after a save or delete anywhere in the app.
+///
+/// "Month" is the pay period with that name when a payday is set (PD-04): dates come from
+/// `periods`, which is read again on every reload.
 @MainActor
 @Observable
 public final class LedgerModel {
     public private(set) var month: LedgerMonth
+    /// Which days each month covers: calendar months unless a payday is set.
+    public private(set) var periods: PeriodCalendar
     public private(set) var expenses: [Expense] = []
     public private(set) var summary: MonthSummary = .empty
     /// The month before `month`, for "September ¥178,180 · +¥8,240".
@@ -40,7 +45,9 @@ public final class LedgerModel {
         self.repository = repository
         self.budgets = budgets
         self.today = today
-        let current = LedgerMonth(containing: today())
+        let periods = (try? repository.periods()) ?? .calendarMonths
+        let current = periods.period(containing: today())
+        self.periods = periods
         month = current
         loadedCurrentMonth = current
         reload()
@@ -55,7 +62,7 @@ public final class LedgerModel {
         if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 
-    public var currentMonth: LedgerMonth { LedgerMonth(containing: today()) }
+    public var currentMonth: LedgerMonth { periods.period(containing: today()) }
 
     /// False on the current month: there is nothing to show in the future.
     public var canShowNext: Bool { month < currentMonth }
@@ -77,19 +84,12 @@ public final class LedgerModel {
     public func makeBudgetReview() -> BudgetReviewForm? {
         guard let budgets, !loadFailed, let budget = try? budgets.budget(for: month, now: today()),
               case .yen = budget else { return nil }
-        let first = historyStart
-        guard let history = try? repository.expenses(from: first, before: month),
+        let first = periods.period(Self.insightHistoryMonths, before: month)
+        guard let history = try? repository.expenses(inPeriods: Self.insightHistoryMonths, before: month, periods: periods),
               let pastBudgets = try? budgets.budgets(from: first, before: month) else { return nil }
         let review = BudgetReview(month: month, budget: budget, items: expenses, history: history,
-                                  pastBudgets: pastBudgets, now: today())
-        return BudgetReviewForm(review: review, repository: budgets, now: today)
-    }
-
-    /// The first month read for the insight history.
-    private var historyStart: LedgerMonth {
-        var first = month
-        for _ in 0..<Self.insightHistoryMonths { first = first.previous }
-        return first
+                                  pastBudgets: pastBudgets, now: today(), periods: periods)
+        return BudgetReviewForm(review: review, repository: budgets, now: today, periods: periods)
     }
 
     /// How many months before the shown one are read for the insight baseline. The baseline
@@ -131,10 +131,12 @@ public final class LedgerModel {
     }
 
     public func reload() {
-        loadedCurrentMonth = currentMonth
         do {
-            expenses = try repository.expenses(inMonth: month.key)
-            previousSummary = MonthSummary(try repository.expenses(inMonth: month.previous.key))
+            let stored = try repository.periods()
+            if stored != periods { follow(stored) }
+            loadedCurrentMonth = currentMonth
+            expenses = try repository.expenses(in: month, periods: periods)
+            previousSummary = MonthSummary(try repository.expenses(in: month.previous, periods: periods))
             loadFailed = false
         } catch {
             loadFailed = true
@@ -143,18 +145,28 @@ public final class LedgerModel {
         if let budgets {
             // A failed budget read shows the month without budget figures rather than wrong ones.
             let budget = (try? budgets.budget(for: month, now: today())) ?? .unset
-            budgetSummary = BudgetSummary(month: month, budget: budget, items: expenses, now: today())
+            budgetSummary = BudgetSummary(month: month, budget: budget, items: expenses, now: today(), periods: periods)
             overspend = loadFailed ? nil : analysis(budget: budget)
         }
         days = DayGroup.group(expenses)
+    }
+
+    /// The pay cycle changed: a ledger on the current month stays on the current one, whatever its
+    /// name is now. A past month being browsed stays, unless it is now in the future.
+    private func follow(_ new: PeriodCalendar) {
+        let wasCurrent = month == loadedCurrentMonth
+        periods = new
+        month = wasCurrent ? currentMonth : min(month, currentMonth)
     }
 
     /// BI-02's analysis of the shown month, or nil when it has no insight card.
     private func analysis(budget: MonthlyBudget) -> OverspendAnalysis? {
         // Only a set budget can be over; skip reading the history otherwise.
         guard case .yen = budget else { return nil }
-        guard let history = try? repository.expenses(from: historyStart, before: month) else { return nil }
-        let analysis = OverspendAnalysis(month: month, budget: budget, items: expenses, history: history, now: today())
+        guard let history = try? repository.expenses(
+            inPeriods: Self.insightHistoryMonths, before: month, periods: periods) else { return nil }
+        let analysis = OverspendAnalysis(month: month, budget: budget, items: expenses, history: history,
+                                         now: today(), periods: periods)
         return analysis.insight.state == .none ? nil : analysis
     }
 }

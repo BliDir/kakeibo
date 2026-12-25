@@ -9,11 +9,12 @@ import SwiftData
 ///
 /// When it runs:
 /// - After every successful save of the shared context (`ModelContext.didSave`): an expense
-///   scanned, typed, edited, deleted or moved to another month, or a budget set, changed or
-///   removed. A failed save rolls back and posts nothing, so it never raises an alert.
+///   scanned, typed, edited, deleted or moved to another month, a budget set, changed or
+///   removed, or the pay cycle changed (that save has already marked what the new period
+///   reached as handled). A failed save rolls back and posts nothing, so it never raises an alert.
 /// - On launch, on foreground and at Tokyo midnight (`reconcile()`).
 /// Opening or browsing a month only reads, so it never raises one; only the current Tokyo
-/// month is ever evaluated.
+/// month (or pay period, PD-04) is ever evaluated.
 ///
 /// How it stays duplicate-free:
 /// - Runs are serialized. A change during a run queues one more run, which reads fresh state.
@@ -136,13 +137,14 @@ public final class BudgetAlertCoordinator {
     /// or written: nothing is sent then, and the next run starts again from stored state.
     private func decideAndStore() -> Plan? {
         let date = now()
-        let month = LedgerMonth(containing: date)
         isWriting = true
         defer { isWriting = false }
         do {
+            let periods = try expenses.periods()
+            let month = periods.period(containing: date)
             // `budget(for:)` may apply the future-month template (a write of its own).
             let budget = try budgets.budget(for: month, now: date)
-            let spent = MonthSpend.total(try expenses.expenses(inMonth: month.key))
+            let spent = MonthSpend.total(try expenses.expenses(in: month, periods: periods))
             let handled = try budgets.handledThresholds(for: month)
             let pendingIntents = try budgets.intents(in: .pending)
             let pendingThisMonth = Set(pendingIntents.filter { $0.monthKey == month.key }.compactMap(\.threshold))
@@ -150,13 +152,14 @@ public final class BudgetAlertCoordinator {
             let decision = BudgetAlertPolicy.evaluate(.init(
                 month: month, budget: budget, spentYen: spent, handled: handled,
                 pending: pendingThisMonth, notificationsAllowed: notifier.canSend,
-                now: date, calendar: calendar
+                now: date, calendar: calendar, periods: periods
             ))
 
             var plan = Plan(month: month)
             var changes: [BudgetRepository.IntentChange] = []
             // A month that has ended: cancel its pending alerts, with no catch-up.
-            for intent in pendingIntents where BudgetAlertPolicy.isStale(intentMonthKey: intent.monthKey, now: date, calendar: calendar) {
+            for intent in pendingIntents where BudgetAlertPolicy.isStale(
+                intentMonthKey: intent.monthKey, now: date, calendar: calendar, periods: periods) {
                 guard let old = LedgerMonth(dayKey: intent.monthKey + "-01"), let threshold = intent.threshold else { continue }
                 changes.append(.init(old, threshold, .cancelled))
                 plan.cancel.append((old, [threshold]))
@@ -184,7 +187,7 @@ public final class BudgetAlertCoordinator {
             try budgets.storeAlertDecision(markHandled: decision.markHandled, for: month, intents: changes, now: date)
 
             if let event = decision.event {
-                let summary = BudgetSummary(month: month, budget: budget, spentYen: spent, now: date)
+                let summary = BudgetSummary(month: month, budget: budget, spentYen: spent, now: date, periods: periods)
                 banner = Banner(id: UUID(), threshold: event.threshold, month: month, remainingYen: summary.remainingYen)
             }
             return plan

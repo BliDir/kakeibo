@@ -29,11 +29,15 @@ public final class BudgetReviewForm {
 
     private let repository: BudgetRepository
     private let now: () -> Date
+    private let periods: PeriodCalendar
     private let originalChoice: BudgetReview.Choice
     private let originalAmount: String
 
-    public init(review: BudgetReview, repository: BudgetRepository, now: @escaping () -> Date) {
+    /// - Parameter periods: the ones `review` was made with.
+    public init(review: BudgetReview, repository: BudgetRepository, now: @escaping () -> Date,
+                periods: PeriodCalendar = .calendarMonths) {
         self.review = review
+        self.periods = periods
         self.repository = repository
         self.now = now
         let amount = (review.suggested.yen ?? review.currentBudget.yen).map(String.init) ?? ""
@@ -50,7 +54,7 @@ public final class BudgetReviewForm {
     public var month: LedgerMonth { review.month }
 
     /// A closed month (or one that ended while the sheet was open) opens read only.
-    public var isReadOnly: Bool { !review.isEditable || LedgerMonth(containing: now()) != review.month }
+    public var isReadOnly: Bool { !review.isEditable || periods.period(containing: now()) != review.month }
 
     /// Fewer than 2 baseline months: no suggested budget or recommendation, manual edit only.
     public var hasSuggestion: Bool { review.suggested.yen != nil }

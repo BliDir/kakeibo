@@ -130,8 +130,8 @@ import Testing
         try add("2026-08-01", 2)
         try add("2026-10-31", 3)
         try add("2026-11-01", 4)
-        let found = try repo.expenses(from: LedgerMonth(year: 2026, month: 8), before: LedgerMonth(year: 2026, month: 11))
+        let found = try repo.expenses(inPeriods: 3, before: LedgerMonth(year: 2026, month: 11), periods: .calendarMonths)
         #expect(found.map(\.totalYen) == [3, 2])
-        #expect(try repo.expenses(from: LedgerMonth(year: 2026, month: 11), before: LedgerMonth(year: 2026, month: 11)).isEmpty)
+        #expect(try repo.expenses(inPeriods: 0, before: LedgerMonth(year: 2026, month: 11), periods: .calendarMonths).isEmpty)
     }
 }

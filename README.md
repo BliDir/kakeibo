@@ -43,8 +43,9 @@ Open `Kakeibo.xcodeproj` in Xcode 26 or later. See `CLAUDE.md` for build and tes
 
 ## Planning
 
-- Linear project: **Kakeibo iOS v1.0** (issues DAI-425 to DAI-456, milestones M1 to M3)
-- Design and technical plan: the "Kakeibo iOS v1.0 — Design & Technical Plan" document in that Linear project
+- Work: [GitHub issues](https://github.com/BliDir/kakeibo/issues). `DAI-…` numbers are old Linear IDs
+- Specs: [`docs/specs/`](docs/specs/)
+- v1.0 design and technical plan: "Kakeibo iOS v1.0 — Design & Technical Plan", still in Linear
 - Screen designs: the "Kakeibo iOS App Screens" canvas on claude.ai
 
 ## Privacy

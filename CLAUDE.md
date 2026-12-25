@@ -6,15 +6,15 @@ Guidance for Claude Code working in this repository.
 
 Kakeibo is a native SwiftUI iPhone app (iOS 26+) that reads Japanese receipts on-device and keeps a local expense ledger. No login, no server, no network calls, no third-party SDKs.
 
-Work is tracked in Linear, project **Kakeibo iOS v1.0** (team DailyAdventureGame, issues `DAI-425` to `DAI-456`). Issue titles start with a plan ID such as `[T-12]`. Read the project's design doc, "Kakeibo iOS v1.0 — Design & Technical Plan", before starting a new area.
+Work is tracked in GitHub issues only (`BliDir/kakeibo`); Linear is no longer used. Issue titles carry a plan ID such as `[PD-02]`; the `DAI-…` numbers are old Linear IDs, kept as history. Specs live in `docs/specs/` (Payday Periods: `docs/specs/payday-periods.md`). Read the spec before starting a new area, and update it in the same pull request when a rule changes. Older design docs, such as "Kakeibo iOS v1.0 — Design & Technical Plan", have not been moved from Linear.
 
 ## Workflow
 
-- One Linear issue = one branch = one pull request. Use Linear's suggested branch name (e.g. `imadeagusdirawan/dai-431-t-10-text-normalizer`).
-- Check the issue's "blocked by" relations first. Do not start an issue whose blockers are not done.
+- One GitHub issue = one branch = one pull request. Name the branch `feat/`, `fix/` or `chore/` plus the issue number and plan ID, e.g. `feat/97-pd-03-period-math`.
+- Check the "Dependencies" line in the issue first. Do not start an issue whose blockers are not done.
 - Every acceptance-criteria checkbox in the issue must be met and verifiable by a test or a described manual check before opening the PR.
-- Issues labelled **Human task** are for the owner. Do not attempt them; prepare anything they need instead.
-- Put the Linear issue ID in the PR title, e.g. `DAI-431 [T-10] Text normalizer`.
+- Issues marked **Human task** are for the owner. Do not attempt them; prepare anything they need instead.
+- Put the plan ID in the PR title, e.g. `[PD-03] Period-aware budget math`, and `Closes #97` in the description.
 
 ## Architecture rules
 

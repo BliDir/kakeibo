@@ -81,18 +81,31 @@ public struct PeriodRange: Sendable, Hashable {
 
     /// From `start` to the day before `nextStart`.
     fileprivate init(start: YMD, nextStart: YMD) {
-        var days = nextStart.day - start.day
-        var month = LedgerMonth(year: start.year, month: start.month)
-        let lastMonth = LedgerMonth(year: nextStart.year, month: nextStart.month)
+        startDayKey = start.dayKey
+        endDayKey = nextStart.day > 1
+            ? YMD(year: nextStart.year, month: nextStart.month, day: nextStart.day - 1).dayKey
+            : LedgerMonth(year: nextStart.year, month: nextStart.month).previous.lastDate.dayKey
+        numberOfDays = start.days(until: nextStart)
+    }
+}
+
+extension YMD {
+    /// The day of `date` in `calendar`.
+    init(_ date: Date, calendar: Calendar) {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        self.init(year: parts.year!, month: parts.month!, day: parts.day!)
+    }
+
+    /// Days from this day to `other`, which must not be earlier.
+    fileprivate func days(until other: YMD) -> Int {
+        var days = other.day - day
+        var month = LedgerMonth(year: year, month: self.month)
+        let lastMonth = LedgerMonth(year: other.year, month: other.month)
         while month < lastMonth {
             days += month.lastDate.day
             month = month.next
         }
-        startDayKey = start.dayKey
-        endDayKey = nextStart.day > 1
-            ? YMD(year: nextStart.year, month: nextStart.month, day: nextStart.day - 1).dayKey
-            : lastMonth.previous.lastDate.dayKey
-        numberOfDays = days
+        return days
     }
 }
 
@@ -126,16 +139,25 @@ public struct PeriodCalendar: Sendable, Hashable {
 
     /// The period a `yyyy-MM-dd` dayKey falls in, or nil when it is not valid.
     public func period(containing dayKey: String) -> LedgerMonth? {
-        guard let month = LedgerMonth(dayKey: dayKey) else { return nil }
-        // Period M starts after the 1st of M − 1 and no later than the 1st of M, whatever the
-        // cycle, so a day in month M is in period M or M + 1.
-        return dayKey >= start(of: month.next).dayKey ? month.next : month
+        guard let month = LedgerMonth(dayKey: dayKey), let day = Int(dayKey.suffix(2)) else { return nil }
+        return period(containing: YMD(year: month.year, month: month.month, day: day))
     }
 
     /// The period containing `date` in Asia/Tokyo.
     public func period(containing date: Date) -> LedgerMonth {
-        let month = LedgerMonth(containing: date)
-        return DayKey.make(from: date) >= start(of: month.next).dayKey ? month.next : month
+        period(containing: YMD(date, calendar: .kakeibo))
+    }
+
+    func period(containing day: YMD) -> LedgerMonth {
+        // Period M starts after the 1st of M − 1 and no later than the 1st of M, whatever the
+        // cycle, so a day in month M is in period M or M + 1.
+        let month = LedgerMonth(year: day.year, month: day.month)
+        return day >= start(of: month.next) ? month.next : month
+    }
+
+    /// 1 for the period's first day. `day` must not be before it.
+    func dayNumber(of day: YMD, in period: LedgerMonth) -> Int {
+        start(of: period).days(until: day) + 1
     }
 
     /// The period `count` periods before `period`. Names follow the months, also across a change.

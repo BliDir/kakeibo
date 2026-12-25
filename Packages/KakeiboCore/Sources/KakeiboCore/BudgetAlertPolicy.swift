@@ -9,7 +9,8 @@ import Foundation
 //
 // Rules (Kakeibo iOS v1.1 release plan, proposed defaults):
 // - Thresholds are exact: S / B ≥ 0.8 and S / B ≥ 1.0, compared in whole-yen integers.
-// - Only the current Tokyo month can raise an alert; viewing a past month never does.
+// - Only the current Tokyo month can raise an alert; viewing a past month never does. With a
+//   payday cycle (PD-03) that is the pay period containing today, from `PeriodCalendar`.
 // - At most one event per threshold per month. If one change reaches 100% first, only 100%
 //   is raised and both thresholds are marked handled. If 80% was already raised, 100% can still
 //   be raised once.
@@ -42,10 +43,13 @@ public enum BudgetAlertPolicy {
         public var notificationsAllowed: Bool
         public var now: Date
         public var calendar: Calendar
+        /// Which days each month covers; calendar months unless a payday is set.
+        public var periods: PeriodCalendar
 
         public init(month: LedgerMonth, budget: MonthlyBudget, spentYen: Int?,
                     handled: Set<BudgetThreshold>, pending: Set<BudgetThreshold> = [],
-                    notificationsAllowed: Bool, now: Date, calendar: Calendar = .kakeibo) {
+                    notificationsAllowed: Bool, now: Date, calendar: Calendar = .kakeibo,
+                    periods: PeriodCalendar = .calendarMonths) {
             self.month = month
             self.budget = budget
             self.spentYen = spentYen
@@ -54,6 +58,7 @@ public enum BudgetAlertPolicy {
             self.notificationsAllowed = notificationsAllowed
             self.now = now
             self.calendar = calendar
+            self.periods = periods
         }
     }
 
@@ -79,7 +84,7 @@ public enum BudgetAlertPolicy {
         let cancel = input.pending.subtracting(reached)
 
         // Only the current Tokyo month raises alerts.
-        guard isCurrentMonth(input.month, now: input.now, calendar: input.calendar) else {
+        guard input.month == currentPeriod(now: input.now, calendar: input.calendar, periods: input.periods) else {
             return Decision(reached: reached, event: nil, markHandled: [], cancelPending: cancel)
         }
 
@@ -108,8 +113,9 @@ public enum BudgetAlertPolicy {
 
     /// True when a pending notification belongs to a month other than the current one:
     /// cancel it, with no catch-up for an old month.
-    public static func isStale(intentMonthKey: String, now: Date, calendar: Calendar = .kakeibo) -> Bool {
-        intentMonthKey != monthKey(of: now, calendar: calendar)
+    public static func isStale(intentMonthKey: String, now: Date, calendar: Calendar = .kakeibo,
+                               periods: PeriodCalendar = .calendarMonths) -> Bool {
+        intentMonthKey != currentPeriod(now: now, calendar: calendar, periods: periods).key
     }
 
     // MARK: - Helpers
@@ -133,13 +139,7 @@ public enum BudgetAlertPolicy {
         }
     }
 
-    private static func isCurrentMonth(_ month: LedgerMonth, now: Date, calendar: Calendar) -> Bool {
-        let today = calendar.dateComponents([.year, .month], from: now)
-        return today.year == month.year && today.month == month.month
-    }
-
-    private static func monthKey(of date: Date, calendar: Calendar) -> String {
-        let today = calendar.dateComponents([.year, .month], from: date)
-        return String(format: "%04d-%02d", today.year ?? 0, today.month ?? 0)
+    private static func currentPeriod(now: Date, calendar: Calendar, periods: PeriodCalendar) -> LedgerMonth {
+        periods.period(containing: YMD(now, calendar: calendar))
     }
 }

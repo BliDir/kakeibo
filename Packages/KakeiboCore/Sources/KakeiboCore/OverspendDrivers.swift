@@ -17,7 +17,7 @@ import Foundation
 // visits, new spending), then category order or store name, then date.
 //
 // Suggestions are structured figures (no strings in Core); the app words them. Closed months
-// get no rest-of-month figures.
+// get no rest-of-month figures. With a payday cycle (PD-03) "month" means the pay period.
 
 /// A category or a store.
 public enum InsightTarget: Sendable, Hashable {
@@ -121,10 +121,12 @@ public struct OverspendAnalysis: Sendable, Equatable {
     ///   - items: the month's saved expenses (the same ones the ledger lists).
     ///   - history: saved expenses from earlier months, for the baseline.
     public init(month: LedgerMonth, budget: MonthlyBudget, items: [some InsightItem],
-                history: [some InsightItem], now: Date, calendar: Calendar = .kakeibo) {
-        let insight = BudgetInsight(month: month, budget: budget, items: items, history: history, now: now, calendar: calendar)
+                history: [some InsightItem], now: Date, calendar: Calendar = .kakeibo,
+                periods: PeriodCalendar = .calendarMonths) {
+        let insight = BudgetInsight(month: month, budget: budget, items: items, history: history, now: now,
+                                    calendar: calendar, periods: periods)
         self.insight = insight
-        let monthItems: [any InsightItem] = items.filter { LedgerMonth(dayKey: $0.dayKey) == month }
+        let monthItems: [any InsightItem] = items.filter { periods.period(containing: $0.dayKey) == month }
         let comparison = insight.comparison
         isLimitedHistory = comparison?.baseline.isLimitedHistory ?? true
 
@@ -148,7 +150,7 @@ public struct OverspendAnalysis: Sendable, Equatable {
 
         let context = DriverRules(month: month, budgetYen: budgetYen, spentYen: spent, items: monthItems,
                               history: history.map { $0 as any InsightItem }, comparison: comparison,
-                              isCurrent: isCurrent, now: now, calendar: calendar)
+                              isCurrent: isCurrent, now: now, calendar: calendar, periods: periods)
         drivers = isLimitedHistory ? context.shareOfBudgetDrivers() : context.pickDrivers()
         explainedYen = drivers.reduce(0) { sum, d in sum.addingReportingOverflow(d.impactYen).overflow ? sum : sum + d.impactYen }
 
@@ -182,10 +184,11 @@ extension OverspendAnalysis {
     }
 
     /// Median positive expense per category over `months`.
-    static func typicalExpenses(_ history: [any InsightItem], in months: Set<LedgerMonth>) -> [ExpenseCategory: Int] {
+    static func typicalExpenses(_ history: [any InsightItem], in months: Set<LedgerMonth>,
+                                periods: PeriodCalendar) -> [ExpenseCategory: Int] {
         var amounts: [ExpenseCategory: [Int]] = [:]
         for item in history where item.totalYen > 0 {
-            guard let m = LedgerMonth(dayKey: item.dayKey), months.contains(m) else { continue }
+            guard let m = periods.period(containing: item.dayKey), months.contains(m) else { continue }
             amounts[item.category, default: []].append(item.totalYen)
         }
         return amounts.mapValues(DriverRules.median)
@@ -195,15 +198,16 @@ extension OverspendAnalysis {
     /// budget review uses to tell an ongoing increase from a one-month blip. Empty in limited
     /// history (no baseline to compare with) or on overflow.
     static func drivers(month: LedgerMonth, budgetYen: Int, items: [any InsightItem], history: [any InsightItem],
-                        now: Date, calendar: Calendar) -> [OverspendDriver] {
-        let monthItems = items.filter { LedgerMonth(dayKey: $0.dayKey) == month }
+                        now: Date, calendar: Calendar, periods: PeriodCalendar) -> [OverspendDriver] {
+        let monthItems = items.filter { periods.period(containing: $0.dayKey) == month }
         guard let comparison = SpendingComparison(month: month, items: monthItems.map(AnyInsightItem.init),
-                                                  history: history.map(AnyInsightItem.init), now: now, calendar: calendar),
+                                                  history: history.map(AnyInsightItem.init), now: now, calendar: calendar,
+                                                  periods: periods),
               !comparison.baseline.isLimitedHistory,
               let spent = MonthSpend.total(monthItems.map(AnyInsightItem.init)) else { return [] }
-        let isCurrent = month == LedgerMonth(containing: now)
+        let isCurrent = month == periods.period(containing: YMD(now, calendar: calendar))
         return DriverRules(month: month, budgetYen: budgetYen, spentYen: spent, items: monthItems, history: history,
-                       comparison: comparison, isCurrent: isCurrent, now: now, calendar: calendar).pickDrivers()
+                       comparison: comparison, isCurrent: isCurrent, now: now, calendar: calendar, periods: periods).pickDrivers()
     }
 }
 
@@ -230,11 +234,12 @@ struct DriverRules {
     let isCurrent: Bool
     let now: Date
     let calendar: Calendar
+    let periods: PeriodCalendar
     /// Median positive expense per category in the baseline months.
     let medians: [ExpenseCategory: Int]
 
     init(month: LedgerMonth, budgetYen: Int, spentYen: Int, items: [any InsightItem], history: [any InsightItem],
-         comparison: SpendingComparison, isCurrent: Bool, now: Date, calendar: Calendar) {
+         comparison: SpendingComparison, isCurrent: Bool, now: Date, calendar: Calendar, periods: PeriodCalendar) {
         self.month = month
         self.budgetYen = budgetYen
         self.spentYen = spentYen
@@ -243,7 +248,8 @@ struct DriverRules {
         self.isCurrent = isCurrent
         self.now = now
         self.calendar = calendar
-        medians = OverspendAnalysis.typicalExpenses(history, in: Set(comparison.baseline.months))
+        self.periods = periods
+        medians = OverspendAnalysis.typicalExpenses(history, in: Set(comparison.baseline.months), periods: periods)
     }
 
     static func median(_ values: [Int]) -> Int {
@@ -408,9 +414,12 @@ struct DriverRules {
     private func onTrack(without amount: Int) -> Bool {
         let (rest, overflow) = spentYen.subtractingReportingOverflow(amount)
         guard !overflow else { return false }
-        let summary = BudgetSummary(month: month, budget: .yen(budgetYen), spentYen: rest, now: now, calendar: calendar)
-        let projected = MonthProjection.projectedYen(month: month, spentYen: rest, now: now, calendar: calendar)
-        return BudgetInsight.state(summary: summary, projectedYen: projected, now: now) == .none
+        let summary = BudgetSummary(month: month, budget: .yen(budgetYen), spentYen: rest, now: now, calendar: calendar,
+                                    periods: periods)
+        let projected = MonthProjection.projectedYen(month: month, spentYen: rest, now: now, calendar: calendar,
+                                                     periods: periods)
+        return BudgetInsight.state(summary: summary, projectedYen: projected,
+                                   current: periods.period(containing: YMD(now, calendar: calendar))) == .none
     }
 
     // MARK: Limited history

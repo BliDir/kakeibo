@@ -185,8 +185,8 @@ import Testing
         #expect(try repo.expenses(inMonth: "2026-11").map(\.dayKey) == ["2026-11-30", "2026-11-01"])
         #expect(try repo.expenses(inMonth: "2026-10").map(\.totalYen) == [1])
         #expect(try repo.expenses(inMonth: "2026-09").isEmpty)
-        #expect(try repo.expenses(inYear: 2026).map(\.dayKey) == ["2026-12-01", "2026-11-30", "2026-11-01", "2026-10-31"])
-        #expect(try repo.expenses(inYear: 2025).map(\.totalYen) == [5])
+        #expect(try repo.expenses(inYear: 2026, periods: .calendarMonths).map(\.dayKey) == ["2026-12-01", "2026-11-30", "2026-11-01", "2026-10-31"])
+        #expect(try repo.expenses(inYear: 2025, periods: .calendarMonths).map(\.totalYen) == [5])
     }
 
     @Test func sameDayNewestCreatedFirst() throws {
@@ -226,8 +226,10 @@ import Testing
         #expect(KakeiboSchemaV2.models.count == 2)
         #expect(KakeiboSchemaV3.versionIdentifier == Schema.Version(3, 0, 0))
         #expect(KakeiboSchemaV3.models.count == 5)
-        #expect(KakeiboMigrationPlan.schemas.count == 3)
-        #expect(KakeiboMigrationPlan.stages.count == 2)
+        #expect(KakeiboSchemaV4.versionIdentifier == Schema.Version(4, 0, 0))
+        #expect(KakeiboSchemaV4.models.count == 6)
+        #expect(KakeiboMigrationPlan.schemas.count == 4)
+        #expect(KakeiboMigrationPlan.stages.count == 3)
     }
 
     @Test func dayKeyIsIndexed() {

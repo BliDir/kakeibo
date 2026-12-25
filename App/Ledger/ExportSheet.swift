@@ -204,7 +204,7 @@ struct ExportSheet: View {
             let export = makeExport()
             do {
                 if period == .month {
-                    file = try export.prepare(month: month)
+                    file = try export.prepare(period: month)
                     load = .ready(month: file, year: yearFile)
                 } else {
                     file = try export.prepare(year: month.year)
@@ -231,7 +231,7 @@ struct ExportSheet: View {
         load = .loading
         let export = makeExport()
         do {
-            load = .ready(month: try export.prepare(month: month), year: try export.prepare(year: month.year))
+            load = .ready(month: try export.prepare(period: month), year: try export.prepare(year: month.year))
         } catch {
             load = .failed
         }

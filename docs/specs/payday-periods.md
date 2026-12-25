@@ -62,6 +62,8 @@ When the user saves a new setting on day D:
 2. The period before K keeps its start date and ends the day before K starts. It may be shorter or longer than usual (a transition period).
 3. If that would leave the period before K with less than 1 day, the new setting applies from the period after K instead, and the old setting covers today.
 4. **Budget:** the current period's budget amount moves to K if K has a different name. Thresholds K has already reached are marked handled, so switching never fires an alert. Handled thresholds and pending alerts for any period after K are cleared.
+   * A budget the user removed stays removed in K. If the current period has neither a budget nor a removal, the future-month template applies to K when it is due.
+   * When K has an earlier name than the current period (switching back), the current period has not started yet under the new setting, so its budget record is deleted, and a template that would start later than the period after K starts there instead. Switching back on the same day therefore leaves budgets, handled thresholds and the template as they were.
 5. All of this is one save. A failed save changes nothing.
 
 Before saving, a confirmation panel shows the new current period's dates and where the budget goes, for example: "Your ¥180,000 budget moves to the December period (25 Nov – 24 Dec)."

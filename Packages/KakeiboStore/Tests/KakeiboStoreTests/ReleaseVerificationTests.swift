@@ -100,7 +100,7 @@ import Testing
         #expect(try app!.expenses.removeOrphanPhotos() == 0)
         #expect(FileManager.default.fileExists(atPath: try photos.url(for: photoName).path))
         let export = ExpenseExport(repository: app!.expenses, directory: folder.appendingPathComponent("Export"))
-        let file = try export.prepare(month: Self.november)
+        let file = try export.prepare(period: Self.november)
         #expect(file.count == 3)
         #expect(file.totalYen == 3_606)
         let bytes = try Data(contentsOf: file.url)

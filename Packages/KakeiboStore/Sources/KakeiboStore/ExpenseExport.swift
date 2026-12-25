@@ -27,28 +27,30 @@ public struct ExpenseExport {
         public var isEmpty: Bool { count == 0 }
     }
 
-    /// Writes the month's file and returns it with its count and total, from one read.
-    public func prepare(month: LedgerMonth) throws -> PreparedFile {
-        let expenses = try repository.expenses(inMonth: month.key)
-        let url = try write(expenses, name: ExpenseCSV.fileName(month: month))
+    /// Writes the period's file and returns it with its count and total, from one read. A period
+    /// is a calendar month unless a payday is set (PD-04).
+    public func prepare(period: LedgerMonth) throws -> PreparedFile {
+        let expenses = try repository.expenses(in: period, periods: try repository.periods())
+        let url = try write(expenses, name: ExpenseCSV.fileName(month: period))
         return PreparedFile(url: url, count: expenses.count, totalYen: MonthSpend.total(expenses))
     }
 
-    /// Writes the year's file and returns it with its count and total, from one read.
+    /// Writes the file of the 12 periods named in `year` and returns it with its count and
+    /// total, from one read.
     public func prepare(year: Int) throws -> PreparedFile {
-        let expenses = try repository.expenses(inYear: year)
+        let expenses = try repository.expenses(inYear: year, periods: try repository.periods())
         let url = try write(expenses, name: ExpenseCSV.fileName(year: year))
         return PreparedFile(url: url, count: expenses.count, totalYen: MonthSpend.total(expenses))
     }
 
-    /// `kakeibo-2026-11.csv` with the month's expenses.
-    public func file(for month: LedgerMonth) throws -> URL {
-        try write(try repository.expenses(inMonth: month.key), name: ExpenseCSV.fileName(month: month))
+    /// `kakeibo-2026-11.csv` with the period's expenses.
+    public func file(for period: LedgerMonth) throws -> URL {
+        try prepare(period: period).url
     }
 
-    /// `kakeibo-2026.csv` with the whole year's expenses.
+    /// `kakeibo-2026.csv` with the expenses of the year's 12 periods.
     public func file(forYear year: Int) throws -> URL {
-        try write(try repository.expenses(inYear: year), name: ExpenseCSV.fileName(year: year))
+        try prepare(year: year).url
     }
 
     public static func csv(_ expenses: [Expense]) -> Data {

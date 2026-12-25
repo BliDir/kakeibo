@@ -69,7 +69,8 @@ sqlite3 "$STORE" "select '  expenses: ' || count(*) from ZEXPENSE;
                   select '  photo names: ' || count(*) from ZEXPENSE where ZPHOTOFILENAME is not null;
                   select '  budget months: ' || count(*) from ZBUDGETMONTH;
                   select '  budget template: ' || count(*) from ZBUDGETTEMPLATE;
-                  select '  alert intents: ' || count(*) from ZBUDGETALERTINTENT;"
+                  select '  alert intents: ' || count(*) from ZBUDGETALERTINTENT;
+                  select '  pay cycle changes: ' || count(*) from ZPAYCYCLECHANGE;"
 echo "  photo files: $(ls "$SUPPORT/Receipts" | wc -l | tr -d ' ')"
-echo "Expected: 3 expenses, 2 items, 1 photo name and file, no budget rows."
+echo "Expected: 3 expenses, 2 items, 1 photo name and file, no budget or pay cycle rows."
 echo "Screenshots: $OUT"

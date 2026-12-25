@@ -1,8 +1,8 @@
 # Kakeibo Visual Refresh: Design & Implementation
 
-Moved from Linear on 2026-12-25. `DAI-…` numbers are old Linear IDs. The design board (a ZIP attached to DAI-485) and the documents linked to linear.app below are still in Linear.
+Moved from Linear on 2026-12-25. `DAI-…` numbers are old Linear IDs. The design board is in [`docs/design/visual-refresh-board/`](../design/visual-refresh-board/): open `screen-board.html` in a browser.
 
-Release organization update: this visual refresh ships in v1.1. Issues DAI-485–DAI-491 are now in Kakeibo iOS v1.1 under the Visual Refresh milestone. The existing design board remains attached to DAI-485.
+Release organization update: this visual refresh ships in v1.1. Issues DAI-485–DAI-491 are now in Kakeibo iOS v1.1 under the Visual Refresh milestone.
 
 ## Approved direction — 5 November 2026
 
@@ -43,11 +43,11 @@ Confirmation screens are state references; implement appropriate native/in-app p
 
 ### Handoff and source of truth
 
-The visual board and editable fragment will be attached to the foundation issue in this project. Download via Linear Resources; get_attachment format=url returns a fresh signed download URL. The board has illustrative data and preview-only interactions, not complete production behavior or verified accessibility. This written specification overrides mockup omissions and sample values.
+The visual board and editable fragment are in `docs/design/visual-refresh-board/`. The board has illustrative data and preview-only interactions, not complete production behavior or verified accessibility. This written specification overrides mockup omissions and sample values.
 
-* [Shared architecture](https://linear.app/blidir/document/kakeibo-product-and-architecture-382f050dc529) (Linear)
+* [Shared architecture](product-and-architecture.md)
 * [v1.0 plan](v1.0-design-and-technical-plan.md)
-* [v1.1 plan](https://linear.app/blidir/document/kakeibo-ios-v11-budgets-and-alerts-56d1743f0cc8) (Linear)
+* [v1.1 plan](v1.1-budgets-and-alerts.md)
 
 No existing version issues are moved or duplicated. No v1.2 shared-household behavior is added.
 
@@ -65,6 +65,6 @@ Inspect current main and repository instructions before coding; the earlier audi
 * DAI-490 — [UI-06] Apply visual system to v1.1 budget screens
 * DAI-491 — [UI-07] Verify visual consistency, accessibility and native regressions
 
-The ZIP with the standalone board and editable source is attached to DAI-485. Open screen-board.html to review; it may load bundled viewer resources from the internet. The fragment is also included for exact source inspection. All mock data and preview-only interactions must be replaced by existing native app behavior.
+Open `screen-board.html` to review; it may load bundled viewer resources from the internet. The fragment (`screen-board-source.html`) is also included for exact source inspection. All mock data and preview-only interactions must be replaced by existing native app behavior.
 
 UI-06 is blocked by the existing v1.1 budget setup, progress and integration issues. UI-07 verifies the core refresh; validate the same checklist again for UI-06 when the budget work becomes ready. No due dates or agent assignments have been set.

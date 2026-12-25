@@ -6,7 +6,7 @@ Guidance for Claude Code working in this repository.
 
 Kakeibo is a native SwiftUI iPhone app (iOS 26+) that reads Japanese receipts on-device and keeps a local expense ledger. No login, no server, no network calls, no third-party SDKs.
 
-Work is tracked in GitHub issues only (`BliDir/kakeibo`); Linear is no longer used. Issue titles carry a plan ID such as `[PD-02]`; the `DAI-…` numbers are old Linear IDs, kept as history. Specs live in `docs/specs/` (Payday Periods: `docs/specs/payday-periods.md`). Read the spec before starting a new area, and update it in the same pull request when a rule changes. The original v1.0 plan is `docs/specs/v1.0-design-and-technical-plan.md`.
+Work is tracked in GitHub issues only (`BliDir/kakeibo`); Linear is no longer used. Issue titles carry a plan ID such as `[PD-02]`; the `DAI-…` numbers are old Linear IDs, kept as history. Specs live in `docs/specs/` (Payday Periods: `docs/specs/payday-periods.md`). Read the spec before starting a new area, and update it in the same pull request when a rule changes. Start with `docs/specs/product-and-architecture.md`, which indexes the release plans (v1.0 to v2.0).
 
 ## Workflow
 
@@ -162,4 +162,4 @@ The accuracy test (`ReceiptAccuracyTests`) prints per-field accuracy and fails i
 
 ## Design
 
-Screen designs: the approved visual refresh (`docs/specs/visual-refresh.md`; its board is still a ZIP attached to DAI-485 in Linear) sets the look and replaces the earlier "Kakeibo iOS App Screens" canvas, which still documents the v1.1 budget screens. The written spec overrides the board where they differ. Visual language: white ground with soft grey cards (deep green-black in dark), ink-green primary (#174D37; pale green #C0E6A6 in dark), soft-glass secondary buttons in light mode, vermilion (朱) for destructive actions, large amounts in the system font with monospaced digits, every Japanese label paired with English.
+Screen designs: the approved visual refresh (`docs/specs/visual-refresh.md`; board in `docs/design/visual-refresh-board/`) sets the look and replaces the earlier "Kakeibo iOS App Screens" canvas, which still documents the v1.1 budget screens. The written spec overrides the board where they differ. Visual language: white ground with soft grey cards (deep green-black in dark), ink-green primary (#174D37; pale green #C0E6A6 in dark), soft-glass secondary buttons in light mode, vermilion (朱) for destructive actions, large amounts in the system font with monospaced digits, every Japanese label paired with English.

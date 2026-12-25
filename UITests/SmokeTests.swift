@@ -7,6 +7,8 @@ import XCTest
 /// configuration (not launch arguments), so this test never forces one. Controls are found by
 /// accessibility identifier only; amounts are checked by their digits, which both languages
 /// show ("1,234 yen" / "1,234円").
+///
+/// `TEST_RUNNER_KAKEIBO_PAYDAY=25 xcodebuild test …` runs the same flow on a pay period (PD-07).
 final class SmokeTests: XCTestCase {
     /// Set by the test plan configuration: "en" or "ja".
     private var language: String { ProcessInfo.processInfo.environment["KAKEIBO_TEST_LANGUAGE"] ?? "en" }
@@ -20,6 +22,7 @@ final class SmokeTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["KAKEIBO_IN_MEMORY_STORE"] = "1"
         app.launchEnvironment["KAKEIBO_NO_REFINER"] = "1"
+        app.launchEnvironment["KAKEIBO_PAYDAY"] = ProcessInfo.processInfo.environment["KAKEIBO_PAYDAY"]
         app.launch()
 
         // Empty ledger, in the configuration's language.
@@ -33,6 +36,10 @@ final class SmokeTests: XCTestCase {
             XCTAssertFalse(month.contains("Reiwa"), "Japanese month header expected, got \(month)")
         } else {
             XCTAssertTrue(month.contains("Reiwa"), "English month header expected, got \(month)")
+        }
+        // On a pay period the header names it: "January period, …" / "1月分、…".
+        if let payday = ProcessInfo.processInfo.environment["KAKEIBO_PAYDAY"], !["1", "calendar"].contains(payday) {
+            XCTAssertTrue(month.contains(language == "ja" ? "月分" : "period"), "pay period expected, got \(month)")
         }
 
         // Add an expense by hand and save it.

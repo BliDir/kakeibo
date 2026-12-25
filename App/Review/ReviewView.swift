@@ -74,7 +74,7 @@ struct ReviewView: View {
             if let confirm { confirmPanel(confirm) }
             if let duplicate { duplicatePanel(duplicate) }
             if saveFailed {
-                FailurePanel(kind: .save, summary: .draft(form.draft), onRetry: retry, onBack: { saveFailed = false })
+                FailurePanel(kind: .save, summary: EntrySummary.draft(form.draft), onRetry: retry, onBack: { saveFailed = false })
             }
         }
         .animation(.easeOut(duration: 0.2), value: confirm != nil)

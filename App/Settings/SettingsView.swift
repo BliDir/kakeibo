@@ -8,25 +8,37 @@ import UIKit
 struct SettingsView: View {
     let model: SettingsModel
     let notifier: BudgetNotifier
+    let payCycle: PayCycleForm
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.l) {
-                ScreenHeader("settings.title")
-                intro
-                general
-                alerts
-                data
-                privacy
-                versionFooter
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.l) {
+                    ScreenHeader("settings.title")
+                    intro
+                    VStack(alignment: .leading, spacing: Spacing.m) {
+                        general
+                        PayCycleCard(form: payCycle)
+                    }
+                    alerts
+                    data
+                    privacy
+                    versionFooter
+                }
+                .screenInset()
+                .padding(.top, Spacing.xs)
+                .padding(.bottom, Spacing.l)
             }
-            .screenInset()
-            .padding(.top, Spacing.xs)
-            .padding(.bottom, Spacing.l)
+            // Save appears under the preview, where the tab bar can cover it.
+            .onChange(of: payCycle.hasChanges) { _, unsaved in
+                guard unsaved else { return }
+                withAnimation { proxy.scrollTo(PayCycleCard.saveID) }
+            }
         }
         .background(Theme.groundLight.ignoresSafeArea())
         .task { await model.refreshPhotoUsage() }
+        .task { payCycle.refresh() }
         .task { await notifier.refreshAuthorization() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings")
@@ -70,10 +82,10 @@ struct SettingsView: View {
             Divider().overlay(Theme.divider)
 
             SettingsRow("settings.payment", systemImage: "creditcard", detail: Text("settings.payment.detail")) {
-                CompactPaymentMenu(title: "settings.payment", selection: Binding(
+                CompactMenu(title: "settings.payment", options: PaymentMethod.allCases, selection: Binding(
                     get: { model.settings.defaultPayment },
                     set: { model.settings.defaultPayment = $0 }
-                ))
+                ), label: \.label, shortLabel: \.shortLabel)
                 .accessibilityIdentifier("settings.payment")
             }
         }
@@ -333,7 +345,7 @@ private struct ThresholdRow: View {
 }
 
 /// A row's icon: the symbol in accent green on a soft green tile.
-private struct SettingsIcon: View {
+struct SettingsIcon: View {
     let systemImage: String
 
     var body: some View {
@@ -348,7 +360,7 @@ private struct SettingsIcon: View {
 
 /// Icon, a label with an optional detail line under it, and a value or control on the right.
 /// The value moves under the label at the accessibility text sizes.
-private struct SettingsRow<Value: View>: View {
+struct SettingsRow<Value: View>: View {
     let label: LocalizedStringKey
     let systemImage: String
     let detail: Text?
@@ -385,23 +397,26 @@ private struct SettingsRow<Value: View>: View {
     }
 }
 
-/// The default payment as a compact menu on the right of its row ("IC card ⌃⌄"). The menu
-/// lists both languages; VoiceOver reads the visible choice after the row's label.
-private struct CompactPaymentMenu: View {
+/// A choice as a compact menu on the right of its row ("IC card ⌃⌄"). The menu lists the full
+/// labels (payments: both languages); VoiceOver reads the choice after the row's label.
+struct CompactMenu<Option: Hashable>: View {
     let title: LocalizedStringKey
-    @Binding var selection: PaymentMethod
+    let options: [Option]
+    @Binding var selection: Option
+    let label: (Option) -> String
+    let shortLabel: (Option) -> String
 
     var body: some View {
         Menu {
             Picker(selection: $selection) {
-                ForEach(PaymentMethod.allCases, id: \.self) { method in
-                    Text(verbatim: method.label).tag(method)
+                ForEach(options, id: \.self) { option in
+                    Text(verbatim: label(option)).tag(option)
                 }
             } label: { Text(title) }
             .pickerStyle(.inline)
         } label: {
             HStack(spacing: 4) {
-                Text(verbatim: selection.shortLabel)
+                Text(verbatim: shortLabel(selection))
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.up.chevron.down")
@@ -414,6 +429,6 @@ private struct CompactPaymentMenu: View {
             .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(title))
-        .accessibilityValue(Text(verbatim: selection.label))
+        .accessibilityValue(Text(verbatim: label(selection)))
     }
 }

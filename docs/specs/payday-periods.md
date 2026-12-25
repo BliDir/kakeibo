@@ -66,7 +66,7 @@ When the user saves a new setting on day D:
    * When K has an earlier name than the current period (switching back), the current period has not started yet under the new setting, so its budget record is deleted, and a template that would start later than the period after K starts there instead. Switching back on the same day therefore leaves budgets, handled thresholds and the template as they were.
 5. All of this is one save. A failed save changes nothing.
 
-Before saving, a confirmation panel shows the new current period's dates and where the budget goes, for example: "Your ¥180,000 budget moves to the December period (25 Nov – 24 Dec)."
+Before saving, a confirmation panel shows the new current period's dates and where the budget goes, for example: "Your ¥180,000 budget moves to the December period (25 Nov – 24 Dec)." Without a budget it says that none moves. Confirm saves only what the panel showed: if the day has changed since, the panel shows the new dates and asks again.
 
 ## Effect on each area
 

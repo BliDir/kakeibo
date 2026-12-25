@@ -198,7 +198,7 @@ struct YMD: Comparable, Sendable, Hashable {
         (1989...2099).contains(year) && (1...12).contains(month) && (1...daysInMonth).contains(day)
     }
 
-    private var daysInMonth: Int {
+    var daysInMonth: Int {
         switch month {
         case 2: isLeapYear ? 29 : 28
         case 4, 6, 9, 11: 30

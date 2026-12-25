@@ -72,7 +72,7 @@ struct SettingsView: View {
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             } label: {
-                SettingsRow("settings.language", systemImage: "globe",
+                SettingsRow("settings.language",
                             detail: Text("settings.language.value \(languageName)")) {
                     Image(systemName: "arrow.up.forward.app")
                         .font(.footnote.weight(.semibold))
@@ -85,7 +85,7 @@ struct SettingsView: View {
 
             Divider().overlay(Theme.divider)
 
-            SettingsRow("settings.payment", systemImage: "creditcard", detail: Text("settings.payment.detail")) {
+            SettingsRow("settings.payment", detail: Text("settings.payment.detail")) {
                 CompactMenu(title: "settings.payment", options: PaymentMethod.allCases, selection: Binding(
                     get: { model.settings.defaultPayment },
                     set: { model.settings.defaultPayment = $0 }
@@ -110,19 +110,17 @@ struct SettingsView: View {
                 get: { notifier.isEnabled },
                 set: { on in Task { await notifier.setEnabled(on) } }
             )) {
-                HStack(spacing: Spacing.s) {
-                    SettingsIcon(systemImage: "bell")
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("settings.alerts.toggle")
-                            .foregroundStyle(Theme.text)
-                        Text(isPayPeriod ? "settings.alerts.toggle.detail.period" : "settings.alerts.toggle.detail")
-                            .font(.caption)
-                            .foregroundStyle(Theme.secondaryText)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("settings.alerts.toggle")
+                        .font(.bodyEmphasis)
+                        .foregroundStyle(Theme.text)
+                    Text(isPayPeriod ? "settings.alerts.toggle.detail.period" : "settings.alerts.toggle.detail")
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .tint(Theme.accent)
+            .tint(Theme.switchOn)
             .disabled(notifier.isRequesting)
             .padding(.vertical, 10)
             .frame(minHeight: 50)
@@ -144,7 +142,7 @@ struct SettingsView: View {
 
             Divider().overlay(Theme.divider)
 
-            SettingsRow("settings.alerts.permission", systemImage: "app.badge") {
+            SettingsRow("settings.alerts.permission") {
                 Text(permissionText)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(permissionColor)
@@ -195,7 +193,7 @@ struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s)
-        .background(Theme.warningFill, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .paperBox(radius: Radius.control, fill: Theme.warningFill, border: Theme.warning.opacity(0.4))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.alerts.denied")
     }
@@ -222,7 +220,7 @@ struct SettingsView: View {
     /// Receipt photos: how many, and how much space they take.
     private var data: some View {
         SettingsSection("settings.section.data") {
-            SettingsRow("settings.photos", systemImage: "photo.on.rectangle",
+            SettingsRow("settings.photos",
                         detail: Text(verbatim: photoCountText)) {
                 Text(verbatim: photoSizeText)
                     .font(.amountSmall)
@@ -272,7 +270,7 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(Spacing.m + 4)
-        .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .paperBox(fill: Theme.accentTint)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("settings.privacy")
     }
@@ -293,7 +291,7 @@ struct SettingsView: View {
     }
 }
 
-/// An uppercase title, a card of rows, and an optional note under it.
+/// A small title, rows between hairlines, and an optional note under it.
 private struct SettingsSection<Content: View>: View {
     let title: LocalizedStringKey
     let footer: LocalizedStringKey?
@@ -310,18 +308,15 @@ private struct SettingsSection<Content: View>: View {
             // Not uppercased: that would turn "iPhone" into "IPHONE".
             Text(title)
                 .eyebrow(uppercase: false)
-                .padding(.horizontal, 4)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) { content }
-                .padding(.horizontal, Spacing.m)
-                .padding(.vertical, 4)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .overlay(alignment: .top) { Hairline() }
+                .ruledBelow()
             if let footer {
                 Text(footer)
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
             }
         }
     }
@@ -348,47 +343,28 @@ private struct ThresholdRow: View {
     }
 }
 
-/// A row's icon: the symbol in accent green on a soft green tile.
-struct SettingsIcon: View {
-    let systemImage: String
-
-    var body: some View {
-        Image(systemName: systemImage)
-            .font(.body.weight(.medium))
-            .foregroundStyle(Theme.accent)
-            .frame(width: 36, height: 36)
-            .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
-/// Icon, a label with an optional detail line under it, and a value or control on the right.
+/// A label with an optional detail line under it, and a value or control on the right.
 /// The value moves under the label at the accessibility text sizes.
 struct SettingsRow<Value: View>: View {
     let label: LocalizedStringKey
-    let systemImage: String
     let detail: Text?
     @ViewBuilder let value: Value
 
-    init(_ label: LocalizedStringKey, systemImage: String, detail: Text? = nil, @ViewBuilder value: () -> Value) {
+    init(_ label: LocalizedStringKey, detail: Text? = nil, @ViewBuilder value: () -> Value) {
         self.label = label
-        self.systemImage = systemImage
         self.detail = detail
         self.value = value()
     }
 
     var body: some View {
         AdaptiveStack(spacing: Spacing.s) {
-            HStack(spacing: Spacing.s) {
-                SettingsIcon(systemImage: systemImage)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label).foregroundStyle(Theme.text)
-                    if let detail {
-                        detail.font(.caption).foregroundStyle(Theme.secondaryText)
-                    }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.bodyEmphasis).foregroundStyle(Theme.text)
+                if let detail {
+                    detail.font(.caption).foregroundStyle(Theme.secondaryText)
                 }
-                .fixedSize(horizontal: false, vertical: true)
             }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Spacing.xs)
             HStack(spacing: 6) { value }
                 .foregroundStyle(Theme.secondaryText)
@@ -396,12 +372,12 @@ struct SettingsRow<Value: View>: View {
         }
         .font(.body)
         .padding(.vertical, Spacing.xs)
-        .frame(minHeight: 56)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .contentShape(Rectangle())
     }
 }
 
-/// A choice as a compact menu on the right of its row ("IC card ⌃⌄"). The menu lists the full
+/// A choice as an outlined menu on the right of its row ("IC card ⌃⌄"). The menu lists the full
 /// labels (payments: both languages); VoiceOver reads the choice after the row's label.
 struct CompactMenu<Option: Hashable>: View {
     let title: LocalizedStringKey
@@ -428,8 +404,10 @@ struct CompactMenu<Option: Hashable>: View {
                     .accessibilityHidden(true)
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, Spacing.s)
             .frame(minHeight: minimumTapTarget)
+            .paperBox(radius: Radius.chip, border: Theme.borderStrong)
             .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(title))

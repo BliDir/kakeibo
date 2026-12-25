@@ -36,7 +36,7 @@ struct StatusScreen<Actions: View>: View {
                             .accessibilityHidden(true)
                         VStack(spacing: Spacing.xs) {
                             Text(title)
-                                .font(.title.weight(.bold))
+                                .font(.pageTitle)
                                 .foregroundStyle(Theme.text)
                                 .accessibilityAddTraits(.isHeader)
                             Text(message)

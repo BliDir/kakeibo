@@ -3,32 +3,35 @@ import KakeiboCore
 import KakeiboStore
 import SwiftUI
 
-/// The Summary tab (visual refresh, UI-05): where the month's money went. Shares `LedgerModel`
+/// The Summary tab (Quiet Paper, issue 114): where the month's money went. Shares `LedgerModel`
 /// with the ledger, so both tabs show the same month and update after any save or delete.
 /// Every number comes from `MonthSummary` / `MonthComparison`; this view only lays them out.
 struct SummaryView: View {
     let model: LedgerModel
 
     @State private var showExport = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// "This period", not "this month" (PD-06).
     private var isPayPeriod: Bool { !model.periods.isCalendarMonth(model.month) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.l) {
+            VStack(alignment: .leading, spacing: Spacing.m) {
                 ScreenHeader("tab.summary") {
                     Button { showExport = true } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
-                    .buttonStyle(TextButtonStyle())
+                    .buttonStyle(CircleButtonStyle())
                     .accessibilityLabel(Text("export.button"))
                     .accessibilityIdentifier("summary.export")
                 }
                 MonthSwitcher(model: model, idPrefix: "summary")
+                    .padding(.bottom, Spacing.s)
+                    .ruledBelow()
                 hero
                 categoryCard
-                statsCard
+                taxCard
                 Text("summary.note")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
@@ -57,14 +60,20 @@ struct SummaryView: View {
 
     // MARK: Hero: total and month-over-month
 
-    /// "RECORDED SPENDING", the month's total, and the change from last month.
+    /// "RECORDED SPENDING", the month's total, the receipts and the change from last month.
     private var hero: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
+        VStack(spacing: 6) {
             Text("summary.recorded").eyebrow()
             HeroAmount(amount: model.summary.totalYen)
                 .accessibilityIdentifier("summary.total")
+            Text("ledger.receipts \(model.summary.count)")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
+                .accessibilityIdentifier("summary.count")
             if model.previousSummary.count > 0 { comparisonRow }
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
     }
 
     /// "↑ +¥8,240 (4.6%)" and "October ¥178,180".
@@ -72,7 +81,7 @@ struct SummaryView: View {
         let comparison = model.comparison
         let previousName = LedgerFormat.name(model.month.previous, model.periods)
         let difference = LedgerFormat.spokenYen(abs(comparison.differenceYen))
-        return AdaptiveStack(spacing: Spacing.xs) {
+        return AdaptiveStack(horizontalAlignment: .center, spacing: Spacing.xs) {
             HStack(spacing: 4) {
                 Image(systemName: comparison.direction == .down ? "arrow.down" : comparison.direction == .up ? "arrow.up" : "equal")
                     .font(.caption.weight(.bold))
@@ -86,7 +95,7 @@ struct SummaryView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.footnoteText)
-        .frame(maxWidth: .infinity, minHeight: minimumTapTarget, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: minimumTapTarget, alignment: .center)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(comparisonLabel(comparison.direction, difference: difference, month: previousName))
@@ -133,9 +142,16 @@ struct SummaryView: View {
                     .padding(.vertical, Spacing.l)
                     .accessibilityIdentifier("summary.empty")
             } else {
-                VStack(spacing: Spacing.m) {
-                    ForEach(model.summary.categories, id: \.category) { entry in
-                        CategoryRow(entry: entry)
+                // Beside the rows at normal text sizes, above them when the text is large.
+                let layout = typeSize >= .xxLarge
+                    ? AnyLayout(VStackLayout(spacing: Spacing.m))
+                    : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.m))
+                layout {
+                    CategoryDonut(categories: model.summary.categories)
+                    VStack(spacing: Spacing.m) {
+                        ForEach(model.summary.categories, id: \.category) { entry in
+                            CategoryRow(entry: entry)
+                        }
                     }
                 }
             }
@@ -143,51 +159,38 @@ struct SummaryView: View {
         .card()
     }
 
-    // MARK: Receipts and tax
+    // MARK: Tax
 
-    /// "RECEIPTS 4" beside "TAX INCL. ¥259", with the 8% and 10% split under it.
-    private var statsCard: some View {
+    /// "TAX INCLUDED ¥259", how it splits between 8% and 10%, and both amounts.
+    private var taxCard: some View {
         let summary = model.summary
-        return AdaptiveStack(verticalAlignment: .top, spacing: Spacing.m) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("summary.receipts").eyebrow()
-                Text(verbatim: "\(summary.count)")
-                    .font(.title.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(Theme.text)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // One element: "4 receipts".
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("ledger.receipts \(summary.count)"))
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityIdentifier("summary.count")
-
-            VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: Spacing.xs) {
+            AdaptiveStack(spacing: Spacing.xs) {
                 Text("summary.tax").eyebrow()
+                Spacer(minLength: Spacing.xs)
                 YenText(summary.taxYen)
-                    .font(.title.weight(.semibold).monospacedDigit())
+                    .font(.amountFigure)
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                // Side by side only when both fit on one line: squeezed into half the card, an
-                // amount broke between its digits.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.s) { taxItems(summary) }
-                    VStack(alignment: .leading, spacing: 2) { taxItems(summary) }
-                }
-                .font(.caption)
-                .foregroundStyle(Theme.secondaryText)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("summary.tax")
+            .accessibilityElement(children: .combine)
+            TaxSplitBar(tax8Yen: summary.tax8Yen, tax10Yen: summary.tax10Yen)
+            // Stacked when the text is large: squeezed, an amount broke between its digits.
+            let layout = typeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(spacing: Spacing.s))
+            layout {
+                taxItem(Text(verbatim: "8%"), summary.tax8Yen)
+                Spacer(minLength: 0)
+                taxItem(Text(verbatim: "10%"), summary.tax10Yen)
+            }
+            .font(.caption)
+            .foregroundStyle(Theme.secondaryText)
         }
         .card()
-    }
-
-    @ViewBuilder private func taxItems(_ summary: MonthSummary) -> some View {
-        taxItem(Text(verbatim: "8%"), summary.tax8Yen)
-        taxItem(Text(verbatim: "10%"), summary.tax10Yen)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("summary.tax")
     }
 
     private func taxItem(_ label: Text, _ yen: Int) -> some View {
@@ -221,7 +224,7 @@ private struct CategoryRow: View {
                     .font(.amount)
                     .foregroundStyle(Theme.text)
             }
-            CategoryBarChart(entry: entry)
+            ThinBar(fraction: max(entry.barFraction, 0.02), color: entry.category.color)
             Text(verbatim: "\(secondary) · \(share)")
                 .font(.caption)
                 .foregroundStyle(Theme.secondaryText)
@@ -235,35 +238,56 @@ private struct CategoryRow: View {
     }
 }
 
-/// The category's bar, scaled so the largest category fills the track.
-private struct CategoryBarChart: View {
-    let entry: MonthSummary.CategoryTotal
+/// The month's split as a ring, with the number of categories in the middle. Decorative: the
+/// rows beside it say every name, amount and share.
+private struct CategoryDonut: View {
+    let categories: [MonthSummary.CategoryTotal]
 
-    private static let startLabel = "start"
-    private static let lengthLabel = "length"
-    private static let categoryLabel = "category"
+    // Plain strings: the chart is hidden from VoiceOver, so these labels are never shown and
+    // must not land in the String Catalog.
+    private static let shareLabel = "share"
 
     var body: some View {
-        Chart {
-            // Plain strings: the chart is hidden from VoiceOver (the row reads it), so these
-            // labels are never shown and must not land in the String Catalog.
-            BarMark(
-                xStart: .value(Self.startLabel, 0),
-                xEnd: .value(Self.lengthLabel, max(entry.barFraction, 0.02)),
-                y: .value(Self.categoryLabel, entry.category.rawValue),
-                height: .fixed(8)
-            )
-            .foregroundStyle(entry.category.color)
-            .clipShape(Capsule())
+        Chart(categories, id: \.category) { entry in
+            // A refund can make a category negative; it gets no slice.
+            SectorMark(angle: .value(Self.shareLabel, max(entry.totalYen, 0)),
+                       innerRadius: .ratio(0.74), angularInset: categories.count > 1 ? 1 : 0)
+                .foregroundStyle(entry.category.color)
         }
-        .chartXScale(domain: 0...1)
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .chartPlotStyle { plot in
-            plot.background(Theme.field, in: Capsule())
+        .overlay {
+            VStack(spacing: 0) {
+                Text(verbatim: "\(categories.count)").font(.amountFigure).foregroundStyle(Theme.text)
+                Text(categories.count == 1 ? "summary.categories.one" : "summary.categories.other")
+                    .font(.caption2).foregroundStyle(Theme.secondaryText)
+            }
+            // Inside a ring of fixed size, so it cannot grow with the largest text.
+            .dynamicTypeSize(...DynamicTypeSize.large)
         }
-        .frame(height: 8)
+        .frame(width: 96, height: 96)
+        .accessibilityHidden(true)
+    }
+}
+
+/// How the tax splits between the reduced (8%) and the standard rate (10%).
+private struct TaxSplitBar: View {
+    let tax8Yen: Int
+    let tax10Yen: Int
+
+    var body: some View {
+        let reduced = Double(max(tax8Yen, 0)), standard = Double(max(tax10Yen, 0))
+        GeometryReader { proxy in
+            if reduced + standard > 0 {
+                HStack(spacing: 2) {
+                    Theme.stamp.frame(width: max(0, proxy.size.width - 2) * reduced / (reduced + standard))
+                    Theme.secondaryText
+                }
+            } else {
+                Theme.track
+            }
+        }
+        .frame(height: 4)
+        .clipShape(Capsule())
         .accessibilityHidden(true)
     }
 }

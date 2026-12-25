@@ -6,15 +6,21 @@ import SwiftUI
 /// appearance live; nothing in the app forces light or dark.
 enum Theme {
     // Grounds and surfaces
-    /// Screen background: white in light, deep green-black in dark.
+    /// Screen background: kinari paper in light, near-black ink in dark.
     static let groundLight = Color(.ground)
     /// Slightly deeper ground behind the reading screen.
     static let ground = Color(.groundDeep)
-    /// Cards and grouped rows (soft grey in light).
+    /// Boxes, tiles and secondary buttons, a shade lighter than the paper.
     static let surface = Color(.surface)
-    /// Inputs and unselected chips on a card.
+    /// Inputs and unselected tiles in a box.
     static let field = Color(.field)
+    /// The empty part of a bar, and disabled buttons.
+    static let track = Color(.track)
+    /// Hairline around a box.
     static let border = Color(.border)
+    /// Hairline around something you can tap (tiles, secondary buttons).
+    static let borderStrong = Color(.borderStrong)
+    /// Hairline between rows and sections.
     static let divider = Color(.divider)
 
     // Text
@@ -23,23 +29,24 @@ enum Theme {
     /// Empty progress step (decorative).
     static let pending = Color(.pending)
 
-    // Primary: ink green
-    static let accent = Color(.accent)
-    /// Soft green fill for selected chips and notes.
-    static let accentTint = Color(.accentTint)
-    /// Text and icons on `accent`.
-    static let onAccent = Color(.onAccent)
+    // Ink: Save and the other main buttons
+    static let ink = Color(.ink)
+    static let onInk = Color(.onInk)
 
-    // Secondary buttons ("soft glass" in light; see `SecondaryButtonStyle`)
-    /// Translucent in light (drawn over a material), opaque in dark.
-    static let secondaryFill = Color(.secondaryFill)
-    /// The opaque fallback: Reduce Transparency, Increased Contrast and dark.
-    static let secondaryFillOpaque = Color(.secondaryFillOpaque)
-    static let secondaryBorder = Color(.secondaryBorder)
+    // Vermilion stamp (朱)
+    /// Links, selection and small marks. Readable as text.
+    static let accent = Color(.accent)
+    /// Soft vermilion fill for selected tiles and notes.
+    static let accentTint = Color(.accentTint)
+    /// The Scan tile and bars, brighter than `accent`.
+    static let stamp = Color(.stamp)
+    /// Text and icons on `stamp`.
+    static let onStamp = Color(.onStamp)
+    static let switchOn = Color(.switchOn)
 
     // States
     static let success = Color(.success)
-    /// 朱 vermilion, for destructive actions and errors.
+    /// A deeper red than the accent, for destructive actions, errors and over budget.
     static let destructive = Color(.destructive)
     /// Text on `destructive`.
     static let onDestructive = Color(.onDestructive)

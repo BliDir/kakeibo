@@ -18,7 +18,7 @@ extension ExpenseCategory {
     }
 
     /// A soft fill for category badges, readable in both modes.
-    var tint: Color { color.opacity(0.16) }
+    var tint: Color { color.opacity(0.12) }
 
     var symbolName: String {
         switch self {
@@ -35,17 +35,18 @@ extension ExpenseCategory {
     }
 }
 
-/// A category's symbol on its tinted square, for list rows and summaries.
+/// A category's stamp: its symbol on a tinted square with a thin edge, for rows and summaries.
 struct CategoryBadge: View {
     let category: ExpenseCategory
-    var size: CGFloat = 38
+    var size: CGFloat = 36
 
     var body: some View {
         Image(systemName: category.symbolName)
             .font(.system(size: size * 0.45, weight: .semibold))
             .foregroundStyle(category.color)
             .frame(width: size, height: size)
-            .background(category.tint, in: RoundedRectangle(cornerRadius: size * 0.26))
+            .background(category.tint, in: RoundedRectangle(cornerRadius: size * 0.24))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.24).strokeBorder(category.color.opacity(0.35)))
             .accessibilityHidden(true)
     }
 }

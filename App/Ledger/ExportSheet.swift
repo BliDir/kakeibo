@@ -48,7 +48,7 @@ struct ExportSheet: View {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text("export.headline")
-                            .font(.title.weight(.bold))
+                            .font(.pageTitle)
                             .foregroundStyle(Theme.text)
                             .accessibilityAddTraits(.isHeader)
                         Text("export.subtitle")
@@ -115,7 +115,7 @@ struct ExportSheet: View {
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .paperBox()
             .accessibilityElement(children: .contain)
 
             formatCard(selectedFile(monthFile, yearFile))
@@ -168,6 +168,10 @@ struct ExportSheet: View {
             Text(verbatim: file.url.lastPathComponent)
                 .font(.code)
                 .foregroundStyle(Theme.text)
+                .padding(.horizontal, Spacing.s)
+                .padding(.vertical, Spacing.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .paperBox(radius: Radius.chip, fill: Theme.field)
         }
         .card()
         // Read as one sentence; a file name alone is not readable text for VoiceOver.
@@ -193,7 +197,7 @@ struct ExportSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.m)
-        .background(Theme.warningFill, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .paperBox(fill: Theme.warningFill, border: Theme.warning.opacity(0.4))
     }
 
     // MARK: Share

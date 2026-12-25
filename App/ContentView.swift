@@ -135,10 +135,10 @@ struct ContentView: View {
             LedgerView(
                 model: ledger,
                 session: session,
-                photoStore: services.photoStore,
                 onSelect: { expense in ledgerPath = [.expense(expense)] },
                 onManual: openManualEntry,
                 onShowTokens: showTokensAction,
+                alertsOn: services.notifier.isEnabled,
                 onOpenAlertSettings: { tab = .settings },
                 onSeeAnalysis: { ledgerPath = [.analysis] },
                 summarizer: services.insightSummarizer
@@ -160,7 +160,7 @@ struct ContentView: View {
                 case .analysis:
                     BudgetAnalysisView(model: ledger) { target in ledgerPath.append(.filtered(target)) }
                 case .filtered(let target):
-                    FilteredLedgerView(model: ledger, target: target, photoStore: services.photoStore) { expense in
+                    FilteredLedgerView(model: ledger, target: target) { expense in
                         ledgerPath.append(.expense(expense))
                     }
                 }

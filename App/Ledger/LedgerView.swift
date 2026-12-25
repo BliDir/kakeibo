@@ -3,19 +3,20 @@ import KakeiboScan
 import KakeiboStore
 import SwiftUI
 
-/// The ledger home screen (visual refresh, UI-02): the month's total at a glance, the three
-/// ways to add an expense, the top category, the budget, the over-budget insight (BI-04), and
-/// the month's activity by day.
+/// The ledger home screen (Quiet Paper, issue 114): the masthead with the month, the total with
+/// the budget gauge and spending face, the three ways to add an expense, what is left, the top
+/// category, the over-budget insight (BI-04), and the month's activity by day.
 struct LedgerView: View {
     let model: LedgerModel
     let session: ScanSession
-    let photoStore: PhotoStore?
     let onSelect: (Expense) -> Void
     let onManual: () -> Void
     /// Debug builds only: opens the design system gallery.
     var onShowTokens: (() -> Void)?
-    /// The budget card's "Budget alert settings": opens the Settings tab.
-    var onOpenAlertSettings: (() -> Void)?
+    /// Budget alerts are on: a dot on the bell.
+    var alertsOn = false
+    /// The bell: opens the Settings tab, where the budget alerts are.
+    var onOpenAlertSettings: () -> Void = {}
     /// The insight card's "See analysis" (v1.2, BI-04).
     var onSeeAnalysis: (() -> Void)?
     /// Optional on-device wording for the insight card (v1.2, BI-06).
@@ -24,7 +25,6 @@ struct LedgerView: View {
     /// The last model answer, with the facts it was asked about.
     @State private var modelSentence: (facts: InsightSummaryFacts, sentence: String?)?
 
-    @State private var showExport = false
     @State private var budgetForm: BudgetFormItem?
     @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
 
@@ -45,17 +45,16 @@ struct LedgerView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.l) {
-                toolbar
-                monthSwitcher
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                masthead
                 hero
                 ScanEntryButtons(session: session, onManual: onManual)
+                budgetSection
                 if model.isEmpty {
                     emptyState
                 } else {
-                    insight
+                    topCategory
                 }
-                budgetSection
                 if let analysis = model.overspend, let onSeeAnalysis {
                     BudgetInsightCard(analysis: analysis, modelSentence: sentence(for: summaryFacts),
                                       onSeeAnalysis: onSeeAnalysis)
@@ -63,6 +62,13 @@ struct LedgerView: View {
                 if !model.isEmpty { activity }
                 if model.loadFailed {
                     Text("ledger.loadFailed").font(.caption).foregroundStyle(Theme.destructive)
+                }
+                if let onShowTokens {
+                    Button(action: onShowTokens) { Image(systemName: "hammer") }
+                        .buttonStyle(TextButtonStyle())
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(Text(verbatim: "Design system"))
+                        .accessibilityIdentifier("debug.tokens")
                 }
             }
             .screenInset()
@@ -82,49 +88,53 @@ struct LedgerView: View {
             BudgetSheet(form: item.form)
                 .presentationDetents([.large])
         }
-        .sheet(isPresented: $showExport) {
-            ExportSheet(month: model.month, repository: model.repository)
-                .presentationDetents([.large])
-        }
     }
 
-    // MARK: Toolbar and month switcher
+    // MARK: Masthead
 
-    /// The wordmark, export and (Debug) the design system gallery.
-    private var toolbar: some View {
-        HStack(spacing: Spacing.xs) {
-            BrandLogo(maxWidth: 112)
-                .frame(maxHeight: 32, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Spacing.xs)
-            Button { showExport = true } label: {
-                Image(systemName: "square.and.arrow.up")
+    /// Edit budget, "kakeibo" over the month, and the alerts bell.
+    private var masthead: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Button { openBudgetSheet() } label: { Image(systemName: "slider.horizontal.3") }
+                .buttonStyle(CircleButtonStyle())
+                .disabled(!model.canEditBudget)
+                .accessibilityLabel(Text("ledger.budget.button"))
+                .accessibilityIdentifier("ledger.budget")
+            VStack(spacing: 0) {
+                Text(verbatim: "kakeibo")
+                    .font(.system(.title2, design: .serif, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .accessibilityAddTraits(.isHeader)
+                MonthSwitcher(model: model, idPrefix: "ledger", isCompact: true)
             }
-            .buttonStyle(TextButtonStyle())
-            .accessibilityLabel(Text("export.button"))
-            .accessibilityIdentifier("ledger.export")
-            if let onShowTokens {
-                Button(action: onShowTokens) { Image(systemName: "hammer") }
-                    .buttonStyle(TextButtonStyle())
-                    .accessibilityLabel(Text(verbatim: "Design system"))
-                    .accessibilityIdentifier("debug.tokens")
+            .frame(maxWidth: .infinity)
+            Button(action: onOpenAlertSettings) {
+                Image(systemName: "bell")
+                    .overlay(alignment: .topTrailing) {
+                        if alertsOn {
+                            Circle().fill(Theme.stamp).frame(width: 7, height: 7).offset(x: 2, y: -1)
+                        }
+                    }
             }
+            .buttonStyle(CircleButtonStyle())
+            .accessibilityLabel(Text("budget.alertSettings"))
+            .accessibilityValue(Text(alertsOn ? "ledger.alerts.on" : "ledger.alerts.off"))
+            .accessibilityIdentifier("ledger.alerts")
         }
-    }
-
-    private var monthSwitcher: some View {
-        MonthSwitcher(model: model, idPrefix: "ledger")
+        .ruledBelow()
     }
 
     // MARK: Hero
 
-    /// "合計 TOTAL", the month's total, and "4 receipts · Tax ¥259".
+    /// "合計 TOTAL · 25 NOV – 24 DEC", the month's total, "4 receipts · Tax ¥259" and the gauge.
     private var hero: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("ledger.total.label").eyebrow()
+        VStack(spacing: 6) {
+            heroLabel.eyebrow()
             HeroAmount(amount: model.summary.totalYen)
                 .accessibilityIdentifier("ledger.total")
-            AdaptiveStack(spacing: Spacing.xs) {
+            AdaptiveStack(horizontalAlignment: .center, spacing: Spacing.xs) {
                 Text("ledger.receipts \(model.summary.count)")
                     .accessibilityIdentifier("ledger.count")
                 if !isAccessibilityTextSize {
@@ -136,37 +146,51 @@ struct LedgerView: View {
             .font(.footnote)
             .foregroundStyle(Theme.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
+            // No budget: no gauge and no face, only the setup prompt below.
+            if let budget = model.budgetSummary, budget.mood != nil {
+                BudgetGauge(summary: budget, isCurrentMonth: model.canEditBudget, onEdit: openBudgetSheet)
+                    .padding(.top, 6)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.xs)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ledger.summary")
     }
 
-    // MARK: Insight
+    /// A pay period adds its dates. They are part of the month's own label, so not said twice.
+    private var heroLabel: Text {
+        guard isPayPeriod else { return Text("ledger.total.label") }
+        let label = String(localized: "ledger.total.label")
+        let dates = LedgerFormat.shortPeriodDates(model.periods.range(for: model.month))
+        return Text(verbatim: "\(label) · \(dates)").accessibilityLabel(Text(verbatim: label))
+    }
 
-    /// The biggest category ("Most spent on Groceries · ¥1,310 · 25%"), with the month's split.
-    @ViewBuilder private var insight: some View {
+    // MARK: Top category
+
+    /// "Groceries 食料品   ¥1,310 · 25%" over its share as a thin bar.
+    @ViewBuilder private var topCategory: some View {
         if let top = model.summary.categories.first {
-            VStack(alignment: .leading, spacing: Spacing.s) {
-                HStack(alignment: .top, spacing: Spacing.s) {
-                    CategoryBadge(category: top.category, size: 46)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("ledger.insight.title \(top.category.displayName(for: LedgerFormat.language))")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.text)
-                        Text("ledger.insight.detail \(LedgerFormat.yen(top.totalYen)) \(Int((top.share * 100).rounded()))")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondaryText)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                AdaptiveStack(spacing: Spacing.xs) {
+                    HStack(spacing: 6) {
+                        Image(systemName: top.category.symbolName).foregroundStyle(top.category.color)
+                        Text(verbatim: top.category.pairedLabel).foregroundStyle(Theme.text)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.footnote.weight(.semibold))
+                    Spacer(minLength: Spacing.xs)
+                    Text(verbatim: "\(LedgerFormat.yen(top.totalYen)) · \(Int((top.share * 100).rounded()))%")
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Theme.secondaryText)
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: insightSpoken(top)))
-                CategoryBar(categories: model.summary.categories)
-                FlowLegend(categories: Array(model.summary.categories.prefix(4)))
+                .fixedSize(horizontal: false, vertical: true)
+                ThinBar(fraction: top.share, color: top.category.color)
             }
-            .card(padding: 18)
-            .accessibilityElement(children: .contain)
+            .padding(.bottom, Spacing.m)
+            .ruledBelow()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: insightSpoken(top)))
             .accessibilityIdentifier("ledger.insight")
         }
     }
@@ -184,9 +208,8 @@ struct LedgerView: View {
     @ViewBuilder private var budgetSection: some View {
         if let budget = model.budgetSummary {
             if budget.budgetYen != nil {
-                BudgetProgressView(summary: budget, isCurrentMonth: model.canEditBudget, onEdit: openBudgetSheet,
-                                   onAlertSettings: onOpenAlertSettings)
-                    .card()
+                BudgetStrip(summary: budget, taxYen: model.summary.taxYen, isCurrentMonth: model.canEditBudget,
+                            onEdit: openBudgetSheet)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("budget.card")
             } else if model.canEditBudget {
@@ -200,6 +223,7 @@ struct LedgerView: View {
             HStack(alignment: .top, spacing: Spacing.s) {
                 Image(systemName: "chart.pie")
                     .font(.title3.weight(.medium))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(Theme.accent)
                     .frame(width: 44, height: 44)
                     .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -234,15 +258,16 @@ struct LedgerView: View {
         VStack(alignment: .leading, spacing: Spacing.m) {
             AdaptiveStack(spacing: Spacing.xs) {
                 Text("ledger.activity")
-                    .font(.title3.weight(.semibold))
+                    .font(.sectionTitle)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Tag(verbatim: LedgerFormat.name(model.month, model.periods))
-                    .accessibilityHidden(true)
+                Text("ledger.entries \(model.summary.count)")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
             }
             ForEach(model.days, id: \.dayKey) { day in
-                DaySection(day: day, photoStore: photoStore, onSelect: onSelect)
+                DaySection(day: day, onSelect: onSelect)
             }
         }
     }
@@ -255,7 +280,7 @@ struct LedgerView: View {
                 .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(Theme.accent)
                 .frame(width: 64, height: 64)
-                .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .paperBox(fill: Theme.accentTint)
                 .accessibilityHidden(true)
             Text("ledger.empty.title")
                 .font(.sectionTitle)
@@ -283,7 +308,7 @@ struct LedgerView: View {
 struct HeroAmount: View {
     let amount: Int
     @ScaledMetric(relativeTo: .largeTitle) private var digitsSize: CGFloat = 52
-    @ScaledMetric(relativeTo: .largeTitle) private var symbolSize: CGFloat = 28
+    @ScaledMetric(relativeTo: .largeTitle) private var symbolSize: CGFloat = 36
 
     var body: some View {
         // One attributed string with a font and color per part (Text `+` is deprecated in
@@ -298,10 +323,10 @@ struct HeroAmount: View {
     private var styled: AttributedString {
         let (symbol, digits, symbolFirst) = Self.parts(of: amount)
         var symbolPart = AttributedString(symbol)
-        symbolPart.font = .system(size: symbolSize, weight: .medium)
+        symbolPart.font = .system(size: symbolSize, weight: .semibold, design: .serif)
         symbolPart.foregroundColor = Theme.secondaryText
         var digitsPart = AttributedString(digits)
-        digitsPart.font = .system(size: digitsSize, weight: .medium).monospacedDigit()
+        digitsPart.font = .system(size: digitsSize, weight: .semibold, design: .serif).monospacedDigit()
         digitsPart.foregroundColor = Theme.text
         return symbolFirst ? symbolPart + digitsPart : digitsPart + symbolPart
     }
@@ -316,14 +341,21 @@ struct HeroAmount: View {
     }
 }
 
-/// The month and its era in a soft pill, between previous and next buttons (no future months).
-/// A pay period shows its name and dates ("December · 25 Nov – 24 Dec").
-/// Shared by the ledger and the Summary tab, which show the same `LedgerModel` month.
+/// The month and its era between previous and next buttons (no future months). A pay period
+/// shows its name and dates ("December · 25 Nov – 24 Dec"). Shared by the ledger's masthead
+/// (`isCompact`: small arrows and one line, the dates are over the total) and the Summary tab,
+/// which show the same `LedgerModel` month.
 /// Identifiers: `<prefix>.month`, `<prefix>.previous`, `<prefix>.next`.
 struct MonthSwitcher: View {
     let model: LedgerModel
     let idPrefix: String
+    var isCompact = false
     @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var width: CGFloat = 274   // the masthead's on a 402 pt screen
+
+    /// The compact title's month and era fit on one line.
+    private var fitsOneLine: Bool { typeSize < .xLarge && width >= 265 }
 
     private var isPayPeriod: Bool { !model.periods.isCalendarMonth(model.month) }
 
@@ -331,53 +363,75 @@ struct MonthSwitcher: View {
         Group {
             if isAccessibilityTextSize {
                 // Huge text: the month gets the full width, the arrows go below it.
-                VStack(alignment: .leading, spacing: Spacing.xs) {
+                VStack(spacing: Spacing.xs) {
                     monthTitle.frame(maxWidth: .infinity)
                     HStack { previousButton; Spacer(); nextButton }
                 }
             } else {
                 HStack(spacing: 0) {
                     previousButton
-                    Spacer(minLength: Spacing.xs)
+                    Spacer(minLength: 0)
                     monthTitle
-                    Spacer(minLength: Spacing.xs)
+                    Spacer(minLength: 0)
                     nextButton
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
-    /// "November 2026" over "令和8年11月 · Reiwa 8", in a soft pill.
+    /// "January · 令和9年1月" in the masthead; elsewhere the title over the era. VoiceOver reads
+    /// the full title and "令和9年1月 · Reiwa 9" in both.
     private var monthTitle: some View {
-        VStack(spacing: 0) {
-            LedgerFormat.titleText(model.month, model.periods)
-                // The dates make it longer: a size down keeps it on one line.
-                .font(isPayPeriod ? .subheadline.weight(.semibold) : .headline)
-                .foregroundStyle(Theme.text)
-                .accessibilityIdentifier("\(idPrefix).month")
-            Text(verbatim: LedgerFormat.eraSubtitle(model.month))
-                .font(.caption)
+        Group {
+            if isCompact {
+                let layout = fitsOneLine
+                    ? AnyLayout(HStackLayout(spacing: 4))
+                    : AnyLayout(VStackLayout(spacing: 0))
+                layout {
+                    name
+                    if fitsOneLine { Text(verbatim: "·").accessibilityHidden(true) }
+                    era
+                }
+                .padding(.bottom, fitsOneLine ? 0 : 6)
                 .foregroundStyle(Theme.secondaryText)
+            } else {
+                VStack(spacing: 1) {
+                    name
+                    era.foregroundStyle(Theme.secondaryText)
+                }
+            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, isPayPeriod ? Spacing.xs : Spacing.m)
-        .padding(.vertical, 6)
-        .frame(maxWidth: isAccessibilityTextSize ? .infinity : nil)
-        .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).stroke(Theme.border))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 
+    private var name: some View {
+        let title = isCompact && isPayPeriod ? LedgerFormat.periodName(model.month) : LedgerFormat.title(model.month, model.periods)
+        return Text(verbatim: title)
+            .font(isCompact ? .caption.weight(.medium) : .subheadline.weight(.semibold))
+            .foregroundStyle(isCompact ? Theme.secondaryText : Theme.text)
+            .accessibilityLabel(LedgerFormat.spokenTitle(model.month, model.periods))
+            .accessibilityIdentifier("\(idPrefix).month")
+    }
+
+    private var era: some View {
+        Text(verbatim: isCompact ? JapaneseEra.label(for: model.month) : LedgerFormat.eraSubtitle(model.month))
+            .font(.caption)
+            .accessibilityLabel(Text(verbatim: LedgerFormat.eraSubtitle(model.month)))
+    }
+
     private var previousButton: some View {
-        MonthButton(systemImage: "chevron.left", label: isPayPeriod ? "ledger.month.previous.period" : "ledger.month.previous", id: "\(idPrefix).previous") {
+        MonthButton(systemImage: "chevron.left", label: isPayPeriod ? "ledger.month.previous.period" : "ledger.month.previous", id: "\(idPrefix).previous", isPlain: isCompact) {
             model.showPrevious()
         }
     }
 
     private var nextButton: some View {
         // No future months: disabled on the current month.
-        MonthButton(systemImage: "chevron.right", label: isPayPeriod ? "ledger.month.next.period" : "ledger.month.next", id: "\(idPrefix).next") {
+        MonthButton(systemImage: "chevron.right", label: isPayPeriod ? "ledger.month.next.period" : "ledger.month.next", id: "\(idPrefix).next", isPlain: isCompact) {
             model.showNext()
         }
         .disabled(!model.canShowNext)
@@ -389,116 +443,26 @@ struct MonthButton: View {
     let systemImage: String
     let label: LocalizedStringKey
     let id: String
+    /// Only the arrow, for the masthead.
+    var isPlain = false
     let action: () -> Void
 
-    @Environment(\.isEnabled) private var isEnabled
-
     var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.body.weight(.semibold))
-                .frame(width: minimumTapTarget, height: minimumTapTarget)
-                .background(Theme.secondaryFillOpaque, in: Circle())
-                .overlay(Circle().stroke(Theme.secondaryBorder))
-                .foregroundStyle(isEnabled ? Theme.text : Theme.pending)
-        }
-        .accessibilityLabel(Text(label))
-        .accessibilityIdentifier(id)
+        Button(action: action) { Image(systemName: systemImage) }
+            .buttonStyle(CircleButtonStyle(isPlain: isPlain))
+            .accessibilityLabel(Text(label))
+            .accessibilityIdentifier(id)
     }
 }
 
-/// The month's spending split by category, as one bar.
-private struct CategoryBar: View {
-    let categories: [MonthSummary.CategoryTotal]
-
-    var body: some View {
-        GeometryReader { proxy in
-            HStack(spacing: 3) {
-                ForEach(categories, id: \.category) { entry in
-                    entry.category.color
-                        .frame(width: max(2, (proxy.size.width - CGFloat(categories.count - 1) * 3) * entry.share))
-                }
-            }
-        }
-        .frame(height: 7)
-        .clipShape(Capsule())
-        .accessibilityHidden(true)
-    }
-}
-
-/// Category dots and names that wrap onto more lines when they do not fit.
-private struct FlowLegend: View {
-    let categories: [MonthSummary.CategoryTotal]
-
-    var body: some View {
-        WrapLayout(spacing: Spacing.s, lineSpacing: 4) {
-            ForEach(categories, id: \.category) { entry in
-                HStack(spacing: 6) {
-                    Circle().fill(entry.category.color).frame(width: 8, height: 8)
-                    Text(verbatim: entry.category.displayName(for: LedgerFormat.language))
-                }
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(Theme.secondaryText)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Lays children out left to right and starts a new line when the next one does not fit.
-struct WrapLayout: Layout {
-    var spacing: CGFloat
-    var lineSpacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
-        let width = rows.map(\.width).max() ?? 0
-        let height = rows.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(rows.count - 1, 0))
-        return CGSize(width: proposal.width ?? width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var y = bounds.minY
-        for row in arrange(width: bounds.width, subviews: subviews) {
-            var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: ProposedViewSize(size))
-                x += size.width + spacing
-            }
-            y += row.height + lineSpacing
-        }
-    }
-
-    private struct Row { var indices: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
-
-    private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
-        var rows: [Row] = [Row()]
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            let needed = rows[rows.count - 1].indices.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
-            if needed > width, !rows[rows.count - 1].indices.isEmpty {
-                rows.append(Row())
-            }
-            var row = rows[rows.count - 1]
-            row.width = row.indices.isEmpty ? size.width : row.width + spacing + size.width
-            row.height = max(row.height, size.height)
-            row.indices.append(index)
-            rows[rows.count - 1] = row
-        }
-        return rows
-    }
-}
-
-/// One day: its date and subtotal ("FRI, NOV 6 · 金   ¥2,388"), then its expenses. Also used
+/// One day: its date and subtotal over a dashed line, then its expenses between hairlines. Also used
 /// by the filtered ledger.
 struct DaySection: View {
     let day: DayGroup<Expense>
-    let photoStore: PhotoStore?
     let onSelect: (Expense) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             AdaptiveStack {
                 Text(verbatim: LedgerFormat.dayTitle(day.dayKey))
                 Spacer(minLength: Spacing.xs)
@@ -506,12 +470,16 @@ struct DaySection: View {
                     .monospacedDigit()
             }
             .eyebrow()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 6)
+            .overlay(alignment: .bottom) { DashedLine() }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
-            ForEach(day.items, id: \.id) { expense in
+            ForEach(Array(day.items.enumerated()), id: \.element.id) { index, expense in
+                if index > 0 { Hairline() }
                 Button { onSelect(expense) } label: {
-                    LedgerRow(expense: expense, photoStore: photoStore)
+                    LedgerRow(expense: expense)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("ledger.row")
@@ -520,14 +488,13 @@ struct DaySection: View {
     }
 }
 
-/// Thumbnail or category badge, store, category · payment · items, amount.
+/// Category stamp, store, "FamilyMart · Credit card · 6 items", amount.
 private struct LedgerRow: View {
     let expense: Expense
-    let photoStore: PhotoStore?
 
     var body: some View {
         AdaptiveStack(spacing: Spacing.s) {
-            ReceiptThumbnail(name: expense.photoFileName, category: expense.category, photoStore: photoStore)
+            CategoryBadge(category: expense.category)
             VStack(alignment: .leading, spacing: 1) {
                 Group {
                     if expense.storeName.isEmpty {
@@ -538,9 +505,6 @@ private struct LedgerRow: View {
                 }
                 .font(.bodyEmphasis)
                 .lineLimit(2)
-                if let english = expense.storeNameEn {
-                    Text(verbatim: english).font(.caption).foregroundStyle(Theme.secondaryText)
-                }
                 details.font(.caption).foregroundStyle(Theme.secondaryText)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -560,59 +524,28 @@ private struct LedgerRow: View {
     private var spokenLabel: String {
         var parts: [String] = [expense.storeName.isEmpty ? String(localized: "ledger.noStore") : expense.storeName]
         if let english = expense.storeNameEn { parts.append(english) }
-        parts.append(detailParts.joined(separator: ", "))
+        parts.append(expense.category.displayName(for: LedgerFormat.language))
+        parts.append(contentsOf: detailParts)
         parts.append(LedgerFormat.spokenYen(expense.totalYen))
         parts.append(LedgerFormat.spokenDay(expense.dayKey))
         return parts.joined(separator: ", ")
     }
 
-    /// "Groceries · IC card · 5 items".
+    /// "FamilyMart · Credit card · 6 items", or the category when the store has no English name.
     private var details: Text {
-        Text(verbatim: detailParts.joined(separator: " · "))
+        let first = expense.storeNameEn ?? expense.category.displayName(for: LedgerFormat.language)
+        return Text(verbatim: ([first] + detailParts).joined(separator: " · "))
     }
 
+    /// Payment, then the number of items or "Manual".
     private var detailParts: [String] {
-        var parts = [expense.category.displayName(for: LedgerFormat.language), expense.payment.shortLabel]
+        var parts = [expense.payment.shortLabel]
         if !expense.items.isEmpty {
             parts.append(String(localized: "ledger.items \(expense.items.count)"))
+        } else if expense.source == .manual {
+            parts.append(String(localized: "ledger.row.manual"))
         }
         return parts
-    }
-}
-
-/// The receipt photo's thumbnail, or the category badge when there is no photo.
-private struct ReceiptThumbnail: View {
-    let name: String?
-    let category: ExpenseCategory
-    let photoStore: PhotoStore?
-    @State private var image: UIImage?
-
-    private let size: CGFloat = 46
-
-    var body: some View {
-        Group {
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(alignment: .bottomTrailing) {
-                        Circle().fill(category.color).frame(width: 12, height: 12)
-                            .overlay(Circle().stroke(Theme.groundLight, lineWidth: 2))
-                    }
-                    .accessibilityHidden(true)
-            } else {
-                CategoryBadge(category: category, size: size)
-            }
-        }
-        .task(id: name) {
-            guard let name, let photoStore else { image = nil; return }
-            let cgImage = await Task.detached(priority: .utility) {
-                try? photoStore.thumbnail(for: name, maxPixelSize: 140)
-            }.value
-            image = cgImage.map { UIImage(cgImage: $0) }
-        }
     }
 }
 

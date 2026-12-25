@@ -235,6 +235,24 @@ final class PayCycleUITests: XCTestCase {
 }
 
 extension XCUIApplication {
+    /// Export is on the Summary tab (Quiet Paper, issue 114).
+    @MainActor
+    func openExport() {
+        tabBars.buttons.element(boundBy: 1).tap()
+        let export = buttons["summary.export"]
+        _ = export.waitForExistence(timeout: 5)
+        export.tap()
+    }
+
+    /// The budget alert banner covers a screen's Back button until it is closed (or 10 s pass).
+    @MainActor
+    func closeAlertBanner() {
+        let close = buttons["budget.alert.dismiss"]
+        guard close.exists else { return }
+        close.tap()
+        _ = close.waitForNonExistence(timeout: 3)
+    }
+
     /// Picks a day in Settings' "Month starts on" menu, which is longer than the screen.
     @MainActor
     func choosePayday(_ day: String) {

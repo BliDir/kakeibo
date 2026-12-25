@@ -134,16 +134,27 @@ final class BudgetUITests: XCTestCase {
         XCTAssertTrue(week.label.contains("day"), "shows the days it covers: \(week.label)")
         XCTAssertTrue(week.label.contains("remaining in") || week.label.contains("last day"), week.label)
 
+        XCTAssertTrue(element(app, "budget.face").label.hasPrefix("Happy face"), element(app, "budget.face").label)
+        XCTAssertTrue(element(app, "budget.tax").label.contains("259 yen"), element(app, "budget.tax").label)
+
+        // Exactly the budget: worried, not over (¥5,198 of ¥5,198).
+        setBudget(app, "5198")
+        XCTAssertTrue(waitForLabel(element(app, "budget.status"), "100% used · nothing left"))
+        XCTAssertTrue(element(app, "budget.face").label.hasPrefix("Worried face"), element(app, "budget.face").label)
+
         // Close: ¥6,000 → 86%, said in words, not only color.
         setBudget(app, "6000")
         XCTAssertTrue(waitForLabel(element(app, "budget.status"), "86% used · close to budget"))
         XCTAssertTrue(element(app, "budget.left").label.contains("802 yen"))
 
+        XCTAssertTrue(element(app, "budget.face").label.hasPrefix("Worried face"))
+
         // Over: ¥5,000 → 103% (not clamped), over by ¥198, nothing available this week.
         setBudget(app, "5000")
         XCTAssertTrue(waitForLabel(element(app, "budget.status"), "103% used · over budget"))
+        XCTAssertTrue(element(app, "budget.face").label.hasPrefix("Frustrated face"))
         XCTAssertTrue(element(app, "budget.over").label.contains("198 yen"), element(app, "budget.over").label)
-        XCTAssertTrue(element(app, "budget.week.amount").label.hasPrefix("0 yen"), element(app, "budget.week.amount").label)
+        XCTAssertTrue(element(app, "budget.week").label.contains("Available this week, 0 yen, "), element(app, "budget.week").label)
         XCTAssertTrue(element(app, "budget.week").label.contains("used up"), element(app, "budget.week").label)
 
         // A new manual expense updates the progress straight away.
@@ -169,26 +180,75 @@ final class BudgetUITests: XCTestCase {
         XCTAssertFalse(element(app, "budget.week").exists, "no weekly allowance for a past month")
     }
 
-    /// The card's "Budget alert settings" opens Settings at the alerts, which explain both
-    /// thresholds. Past months have no such button.
+    /// The bell opens Settings, whose alerts explain both thresholds.
     @MainActor
     func testAlertSettingsLinkOpensSettings() {
         let app = launch(seed: true)
-        XCTAssertTrue(app.buttons["budget.cta.button"].waitForExistence(timeout: 5))
-        setBudget(app, "200000", fromPrompt: true)
-        let link = app.buttons["budget.alertSettings"]
-        var swipes = 0
-        while !link.isHittable, swipes < 6 { app.swipeUp(); swipes += 1 }
-        link.tap()
+        let bell = app.buttons["ledger.alerts"]
+        XCTAssertTrue(bell.waitForExistence(timeout: 5))
+        XCTAssertEqual(bell.value as? String, "Off")
+        bell.tap()
         XCTAssertTrue(app.switches["settings.alerts"].waitForExistence(timeout: 5))
         let thresholds = element(app, "settings.alerts.thresholds")
         XCTAssertTrue(thresholds.exists)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '80%'")).count > 0)
 
-        app.tabBars.buttons["Ledger"].tap()
+    }
+
+    /// No budget: the setup prompt, and no gauge, face or strip that could read as a warning.
+    /// The preset amounts fill the field.
+    @MainActor
+    func testUnsetBudgetShowsNoFaceAndPresetsFillTheAmount() {
+        let app = launch(seed: true)
+        XCTAssertTrue(app.buttons["budget.cta.button"].waitForExistence(timeout: 5))
+        for id in ["budget.face", "budget.status", "budget.left", "budget.over", "budget.week"] {
+            XCTAssertFalse(element(app, id).exists, "\(id) without a budget")
+        }
+        // The masthead's budget button opens the same sheet.
+        app.buttons["ledger.budget"].tap()
+        XCTAssertTrue(app.buttons["budget.preset.250000"].waitForExistence(timeout: 3))
+        app.buttons["budget.preset.250000"].tap()
+        app.buttons["budget.save"].tap()
+        XCTAssertTrue(waitForLabel(budgetValue(app), "250,000 yen"))
+    }
+
+    /// Issue 114: each tile's flow comes back to the period that was shown.
+    @MainActor
+    func testTilesReturnToTheShownMonth() {
+        let app = launch(seed: true)
+        XCTAssertTrue(app.buttons["ledger.previous"].waitForExistence(timeout: 5))
         app.buttons["ledger.previous"].tap()
-        XCTAssertTrue(element(app, "budget.closed").waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["budget.alertSettings"].exists, "no alerts link for a past month")
+        let month = app.staticTexts["ledger.month"].firstMatch
+        let shown = month.label
+
+        // Manual, cancelled, then saved: today's expense is not in last month's total.
+        app.buttons["ledger.add"].tap()
+        XCTAssertTrue(app.buttons["review.cancel"].waitForExistence(timeout: 3))
+        app.buttons["review.cancel"].tap()
+        XCTAssertTrue(app.buttons["ledger.add"].waitForExistence(timeout: 3))
+        XCTAssertEqual(month.label, shown)
+        app.buttons["ledger.add"].tap()
+        let quick = app.buttons["review.quick.500"]
+        XCTAssertTrue(quick.waitForExistence(timeout: 3))
+        quick.tap()
+        quick.tap()
+        app.buttons["review.quick.100"].tap()
+        XCTAssertEqual(app.textFields["review.amount"].value as? String, "1100")
+        app.buttons["review.save"].tap()
+        XCTAssertTrue(app.staticTexts["Saved 1,100 yen"].waitForExistence(timeout: 5))
+        XCTAssertEqual(month.label, shown)
+        XCTAssertEqual(app.staticTexts["ledger.total"].label, "3,278 yen")
+
+        // Photo opens the system picker; cancelling it changes nothing.
+        app.buttons["scan.photo"].tap()
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 15), "photo picker")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(month.label, shown)
+
+        app.buttons["ledger.next"].tap()
+        XCTAssertEqual(app.staticTexts["ledger.total"].label, "6,298 yen")
     }
 
     @MainActor

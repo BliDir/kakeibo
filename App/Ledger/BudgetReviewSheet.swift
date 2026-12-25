@@ -69,7 +69,7 @@ struct BudgetReviewSheet: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 4) {
-            LedgerFormat.titleText(form.month, periods).eyebrow()
+            LedgerFormat.titleText(form.month, periods).eyebrow(uppercase: false)
             Group {
                 if form.isReadOnly {
                     Text("budgetReview.headline.closed \(monthName)")
@@ -194,7 +194,7 @@ struct BudgetReviewSheet: View {
             }
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, 4)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .paperBox()
             .accessibilityElement(children: .contain)
         }
     }

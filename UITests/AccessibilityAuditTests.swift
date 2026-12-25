@@ -101,7 +101,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @MainActor func testPayPeriodExport() throws {
         try auditInBothModes("export, pay period", seed: true, extra: ["KAKEIBO_PAYDAY": "25"]) { app in
-            app.buttons["ledger.export"].tap()
+            app.openExport()
             XCTAssertTrue(app.buttons["export.choice.year"].waitForExistence(timeout: 5))
         }
     }
@@ -263,14 +263,14 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @MainActor func testExport() throws {
         try auditInBothModes("export", seed: true) { app in
-            app.buttons["ledger.export"].tap()
+            app.openExport()
             XCTAssertTrue(app.buttons["export.choice.month"].waitForExistence(timeout: 5))
         }
     }
 
     @MainActor func testExportFailed() throws {
         try auditInBothModes("export failed", extra: ["KAKEIBO_FAIL_EXPORT": "1"]) { app in
-            app.buttons["ledger.export"].tap()
+            app.openExport()
             XCTAssertTrue(app.buttons["export.retry"].waitForExistence(timeout: 5))
         }
     }

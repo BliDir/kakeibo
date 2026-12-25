@@ -120,13 +120,16 @@ struct ReviewView: View {
         }
     }
 
-    /// "2 to check" on a scan with uncertain fields, "Manual" or "Saved".
+    /// "2 to check" or "All clear" on a scan, "Manual" or "Saved".
     @ViewBuilder private var modeTag: some View {
         switch form.mode {
         case .scan:
             if !form.fieldsToCheck.isEmpty {
                 Tag("review.check.count \(form.fieldsToCheck.count)", tone: .warning)
                     .accessibilityIdentifier("review.check.count")
+            } else {
+                Tag("review.check.clear", tone: .quiet)
+                    .accessibilityIdentifier("review.check.clear")
             }
         case .manual:
             Tag("review.tag.manual")
@@ -192,9 +195,7 @@ struct ReviewView: View {
     private var amountCard: some View {
         Card(highlight: form.needsCheck(.totalYen)) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("review.amount.label")
-                    .font(.overline).tracking(0.6)
-                    .foregroundStyle(Theme.secondaryText)
+                Text("review.amount.label").eyebrow(uppercase: false)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     // "¥ 1234" in English, "1234 円" in Japanese.
@@ -218,6 +219,12 @@ struct ReviewView: View {
                     Label("review.amount.verified", systemImage: "checkmark")
                         .font(.caption)
                         .foregroundStyle(Theme.success)
+                }
+                if case .manual = form.mode {
+                    QuickAmounts(amounts: [100, 500, 1_000, 5_000], mode: .add, idPrefix: "review.quick") { amount in
+                        form.amountText = String(min((form.draft.totalYen ?? 0) + amount, 999_999_999))
+                    }
+                    .padding(.top, Spacing.xs)
                 }
             }
         }
@@ -313,13 +320,7 @@ struct ReviewView: View {
         Card(highlight: form.needsCheck(.category)) {
             VStack(alignment: .leading, spacing: 10) {
                 FieldLabel("review.category")
-                FlowLayout(spacing: 8) {
-                    ForEach(ExpenseCategory.allCases, id: \.self) { category in
-                        CategoryChip(category: category, selected: form.draft.category == category) {
-                            form.draft.category = category
-                        }
-                    }
-                }
+                CategoryTileGrid(selection: $form.draft.category)
                 if form.needsCheck(.category) { Hint("review.hint.category") }
             }
         }

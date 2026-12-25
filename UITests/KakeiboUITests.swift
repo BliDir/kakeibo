@@ -573,7 +573,7 @@ final class KakeiboUITests: XCTestCase {
         let row = app.buttons.matching(identifier: "ledger.row").firstMatch
         XCTAssertTrue(row.label.contains("1,078 yen"))          // newest first: Starbucks
         // VoiceOver reads the row as one element: store, category, payment, amount, date.
-        XCTAssertTrue(row.label.hasPrefix("スターバックス, Starbucks, Dining out, Credit card, 1,078 yen, "), row.label)
+        XCTAssertTrue(row.label.hasPrefix("スターバックス, Starbucks, Dining out, Credit card, Manual, 1,078 yen, "), row.label)
         row.tap()
         let delete = scrollTo(app.buttons["detail.delete"], in: app)
         delete.tap()
@@ -590,7 +590,7 @@ final class KakeiboUITests: XCTestCase {
     @MainActor
     func testExportOffersMonthAndYearFiles() {
         let app = launch(seed: true)
-        app.buttons["ledger.export"].tap()
+        app.openExport()
         let month = app.buttons["export.choice.month"]
         XCTAssertTrue(month.waitForExistence(timeout: 5))
         XCTAssertTrue(month.isSelected)
@@ -608,7 +608,7 @@ final class KakeiboUITests: XCTestCase {
         XCTAssertTrue(app.buttons["export.share"].isEnabled)
 
         app.buttons["export.close"].tap()
-        XCTAssertTrue(app.buttons["ledger.export"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["summary.export"].waitForExistence(timeout: 3))
     }
 
     /// B-12: Share opens the iOS share sheet; cancelling it deletes the file, and sharing again
@@ -616,7 +616,7 @@ final class KakeiboUITests: XCTestCase {
     @MainActor
     func testShareSheetCanBeCancelledAndOpenedAgain() {
         let app = launch(seed: true)
-        app.buttons["ledger.export"].tap()
+        app.openExport()
         XCTAssertTrue(app.buttons["export.choice.month"].waitForExistence(timeout: 5))
         for attempt in 1...2 {
             app.buttons["export.share"].tap()
@@ -631,14 +631,14 @@ final class KakeiboUITests: XCTestCase {
             XCTAssertTrue(app.buttons["export.share"].isEnabled)
         }
         app.buttons["export.close"].tap()
-        XCTAssertTrue(app.buttons["ledger.export"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["summary.export"].waitForExistence(timeout: 3))
     }
 
     /// An empty month says so, and there is nothing to share.
     @MainActor
     func testExportOfAnEmptyMonthHasNothingToShare() {
         let app = launch()
-        app.buttons["ledger.export"].tap()
+        app.openExport()
         let month = app.buttons["export.choice.month"]
         XCTAssertTrue(month.waitForExistence(timeout: 5))
         XCTAssertEqual(month.value as? String, "Nothing to export")
@@ -649,7 +649,7 @@ final class KakeiboUITests: XCTestCase {
     @MainActor
     func testExportErrorOffersRetry() {
         let app = launch(extra: ["KAKEIBO_FAIL_EXPORT": "1"])
-        app.buttons["ledger.export"].tap()
+        app.openExport()
         XCTAssertTrue(app.descendants(matching: .any)["export.failed"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["export.retry"].exists)
         XCTAssertFalse(app.buttons["export.share"].isEnabled)

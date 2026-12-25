@@ -4,9 +4,10 @@
     python3 scripts/design-tokens.py          # write App/Assets.xcassets/Tokens/*.colorset
     python3 scripts/design-tokens.py --check  # fail if assets are stale or contrast is too low
 
-Values come from the approved visual refresh (Linear "Kakeibo Visual Refresh — Design &
-Implementation", 5 November 2026): white and soft grey grounds, ink-green primary, and a dark
-theme on deep green-black with a pale green accent. Every token has a light and a dark value;
+Values come from the Quiet Paper design (GitHub issue 114, docs/specs/quiet-paper.md): kinari
+paper with ink text and a vermilion stamp accent in light mode, "Ink Dark" in dark mode. Where
+the prototype's value was too faint to read, it is darker here. Every token has a light and a
+dark value;
 some also have an Increased Contrast value (System Settings › Accessibility › Display & Text
 Size › Increase Contrast), used by iOS automatically.
 """
@@ -21,55 +22,59 @@ ASSETS = os.path.join(ROOT, "App", "Assets.xcassets")
 # Hex as RRGGBB or RRGGBBAA.
 COLORS = {
     # Grounds and surfaces
-    "Ground": ("FFFFFF", "0B100D"),          # screen background (ledger, review, settings)
-    "GroundDeep": ("F0F2F1", "070A08"),      # reading screen background
-    "Surface": ("F5F6F7", "18201B"),         # cards and grouped rows
-    "Field": ("FFFFFF", "222B25"),           # inputs and unselected chips on a card
-    "Border": ("E8ECE9", "29392D", "7F8B84", "5E7363"),
-    # Divider is also a fill (disabled buttons, 10% tag), so it has no stronger variant:
-    # Increased Contrast strengthens Border instead.
-    "Divider": ("EEF1EF", "222E25"),
+    "Ground": ("FAF6F0", "11100F"),          # screen background: kinari paper, ink
+    "GroundDeep": ("F1EBE2", "0B0A09"),      # behind the design system gallery and photos
+    "Surface": ("FFFDF9", "1A1816"),         # boxes, tiles and secondary buttons
+    "Field": ("FAF6F0", "11100F"),           # inputs and unselected tiles in a box
+    "Track": ("F1EBE2", "24211E"),           # empty bars, disabled buttons, 10% tag
+    # Hairlines: translucent ink on paper, opaque and stronger with Increased Contrast.
+    "Border": ("241C141C", "FFF8F01A", "857A6E", "7D746B"),
+    "BorderStrong": ("241C1438", "FFF8F033", "6E6459", "948A80"),
+    "Divider": ("241C141C", "FFF8F01A", "857A6E", "7D746B"),
     # Text
-    "Text": ("111815", "F2F6EF"),
-    "SecondaryText": ("64706A", "A2B2A5", "47524C", "C9D5CB"),
-    "Pending": ("C9CFCB", "3A4A3E"),         # empty step circle (decorative)
-    # Primary: ink green (the asset catalog's AccentColor is the app tint)
-    "AccentColor": ("174D37", "C0E6A6"),
-    "AccentTint": ("EDF3EF", "263C28"),      # soft green fill (selected chips, notes)
-    "OnAccent": ("FFFFFF", "142C1C"),
-    # Secondary "soft glass" buttons. Light: translucent green-grey over a material, with a
-    # subtle green border. Dark, Reduce Transparency and Increased Contrast: opaque.
-    "SecondaryFill": ("ECF2EEA3", "18201B"),
-    "SecondaryFillOpaque": ("ECF2EE", "18201B", "E4EBE6", "222B25"),
-    "SecondaryBorder": ("174D371A", "29392D", "174D37A6", "5E7363"),
+    "Text": ("1A1511", "F4F0EA"),
+    "SecondaryText": ("665B50", "A39A90", "4A4138", "D0C8BF"),
+    "Pending": ("C4B9AB", "4A443E"),         # disabled chevrons, empty step (decorative)
+    # Ink: Save and other main buttons
+    "Ink": ("1A1511", "F4F0EA"),
+    "OnInk": ("FAF6F0", "11100F"),
+    # Vermilion stamp (朱): links, selection and bars (the asset catalog's AccentColor is the
+    # app tint), and the slightly brighter fill of the Scan tile
+    "AccentColor": ("9E3C24", "F09579"),
+    "AccentTint": ("F4E6DD", "35241D"),      # soft fill (selected tiles, notes)
+    "Stamp": ("B84A2F", "E57A5B"),
+    "OnStamp": ("FFFFFF", "141210"),
+    # A switch that is on: iOS draws a white knob, so dark mode cannot use the ivory ink.
+    "SwitchOn": ("1A1511", "B85A3F"),
     # States
-    "Success": ("276A49", "97C49A"),
-    "Destructive": ("AD352E", "FFB4A7"),     # 朱 vermilion, for destructive actions and errors
+    "Success": ("2F6B42", "8CC79B"),
+    "Destructive": ("A62B22", "FFA699"),     # destructive actions, errors and over budget
     "OnDestructive": ("FFFFFF", "3A0D08"),
-    "DestructiveFill": ("FBEAE7", "3D1810"),  # over-budget banner
+    "DestructiveFill": ("FAE6E0", "3D1810"),  # over-budget banner
     "DestructiveText": ("8C2A17", "FFB4A7"),
-    "Warning": ("A87310", "E3AE45"),         # "check this field" border
-    "WarningFill": ("FFF7E8", "382C15"),
-    "WarningText": ("774A0A", "F7CE82"),
+    "Warning": ("A56A12", "D9A441"),         # "check this field" border, close to budget
+    "WarningFill": ("FAEEDC", "33291A"),
+    "WarningText": ("824E05", "F4BE5E"),
     # Tax rate tags
-    "ReducedRateFill": ("E6F0E9", "1E3A2A"),
-    "ReducedRateText": ("276A49", "97C49A"),
-    "StandardRateText": ("4A524D", "B9C4BC"),
+    "ReducedRateFill": ("E5EEE2", "1F3326"),
+    "ReducedRateText": ("2F6B42", "8CC79B"),
+    "StandardRateText": ("5A5046", "BDB4AA"),
     # Brand: ivory, the app icon's light color (kept for anything that needs a light plate).
     "LogoPlate": ("F7F4E9", "F7F4E9"),
     # Overlays
-    "Scrim": ("00000059", "0000008C"),       # behind confirm panels
-    "Shadow": ("15271C14", "00000080"),      # soft elevation
-    # Categories: the same identity in both modes, brightened for dark.
-    "CategoryGroceries": ("3F8A5C", "5FB97F"),
-    "CategoryDining": ("B96227", "E58E52"),
-    "CategoryHousehold": ("8A6BB8", "AE92DB"),
-    "CategoryTransport": ("2F74B5", "5D9DDB"),
-    "CategoryKids": ("C94D82", "E77DAA"),
-    "CategoryHealth": ("23898A", "4CC0C0"),
-    "CategoryShopping": ("957414", "D5AE3D"),
-    "CategoryUtilities": ("5D6B82", "8E9BB3"),
-    "CategoryOther": ("7D8189", "A9ACB3"),
+    "Scrim": ("00000073", "0000008C"),       # behind confirm panels
+    "Shadow": ("2A1E1224", "00000080"),      # soft elevation
+    # Categories: the prototype's colors. Dining, health and shopping are a little darker in
+    # light mode (they were under 3:1 on paper); dark mode brightens the three darkest.
+    "CategoryGroceries": ("3F9455", "459E5B"),
+    "CategoryDining": ("BF6A24", "D47C34"),
+    "CategoryHousehold": ("8363C9", "9678D6"),
+    "CategoryTransport": ("3B7DC9", "4C8CD6"),
+    "CategoryKids": ("CC528D", "CC528D"),
+    "CategoryHealth": ("258A81", "2B9E93"),
+    "CategoryShopping": ("9C7510", "C4961A"),
+    "CategoryUtilities": ("5C6BC0", "7785D6"),
+    "CategoryOther": ("78716C", "8F8781"),
 }
 
 # (foreground, background, minimum ratio, where it is used). A background written as
@@ -84,17 +89,18 @@ PAIRS = [
     ("SecondaryText", "Surface", TEXT, "labels and captions on cards"),
     ("SecondaryText", "GroundDeep", TEXT, "reading screen captions"),
     ("SecondaryText", "Field", TEXT, "placeholders"),
-    ("SecondaryText", "Divider", TEXT, "disabled button label"),
+    ("SecondaryText", "Track", TEXT, "disabled button label"),
     ("AccentColor", "Ground", TEXT, "links and text buttons"),
     ("AccentColor", "Surface", TEXT, "links and buttons on cards"),
     ("AccentColor", "AccentTint", TEXT, "selected chip text"),
-    ("Text", "AccentTint", TEXT, "notes on a soft green fill"),
-    ("OnAccent", "AccentColor", TEXT, "primary button label"),
-    ("Text", "SecondaryFill/Ground", TEXT, "secondary button label on the ground"),
-    ("Text", "SecondaryFill/Surface", TEXT, "secondary button label on a card"),
-    ("AccentColor", "SecondaryFill/Ground", TEXT, "secondary button icon"),
-    ("Text", "SecondaryFillOpaque", TEXT, "secondary button label, opaque fallback"),
-    ("AccentColor", "SecondaryFillOpaque", TEXT, "secondary button icon, opaque fallback"),
+    ("Text", "AccentTint", TEXT, "notes on a soft vermilion fill"),
+    ("OnInk", "Ink", TEXT, "main button label"),
+    ("OnStamp", "Stamp", TEXT, "Scan tile label"),
+    ("Stamp", "Track", UI, "budget bar on its track"),
+    ("Stamp", "Ground", UI, "budget bar and selection marks"),
+    ("Destructive", "Track", UI, "over-budget bar on its track"),
+    ("Warning", "Track", UI, "close-to-budget bar on its track"),
+    ("SwitchOn", "Surface", UI, "a switch that is on"),
     ("Destructive", "Ground", TEXT, "Delete text on the ground"),
     ("Destructive", "Surface", TEXT, "Delete text on a card"),
     ("OnDestructive", "Destructive", TEXT, "destructive confirm label"),
@@ -108,7 +114,7 @@ PAIRS = [
     ("WarningText", "Ground", TEXT, "hint text on the ground"),
     ("Text", "WarningFill", TEXT, "input text in a highlighted field"),
     ("ReducedRateText", "ReducedRateFill", TEXT, "8% tag"),
-    ("StandardRateText", "Divider", TEXT, "10% tag"),
+    ("StandardRateText", "Track", TEXT, "10% tag"),
     ("Ground", "Text", TEXT, "save banner (inverted)"),
     ("Warning", "Surface", UI, "highlight border on a card"),
     ("Warning", "Ground", UI, "highlight border on the ground"),
@@ -122,7 +128,7 @@ HIGH_CONTRAST_PAIRS = [
     ("SecondaryText", "Ground", 7.0, "captions, increased contrast"),
     ("SecondaryText", "Surface", 6.0, "captions on cards, increased contrast"),
     ("Border", "Ground", UI, "borders, increased contrast"),
-    ("SecondaryBorder", "Ground", UI, "secondary button border, increased contrast"),
+    ("BorderStrong", "Ground", UI, "secondary button border, increased contrast"),
 ]
 
 

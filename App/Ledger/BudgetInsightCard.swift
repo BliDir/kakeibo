@@ -4,7 +4,7 @@ import SwiftUI
 /// The ledger's insight card (v1.2, BI-04), under "Your budget": "Heads up" when the month is on
 /// pace to go over, "Why am I over?" when it is over, and for a closed month that went over, a
 /// look back. Headline, the top driver and "See analysis". Figures come from `OverspendAnalysis`.
-/// Text on the green tint is always `Theme.text`, the contrast-checked pair.
+/// Text on the vermilion tint is always `Theme.text`, the contrast-checked pair.
 ///
 /// BI-06: where the on-device model wrote a sentence that passed `InsightSentenceCheck`, it
 /// replaces the top driver's template sentence; otherwise the template is shown.
@@ -63,7 +63,7 @@ struct BudgetInsightCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .paperBox(fill: Theme.accentTint)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("insight.card")
     }

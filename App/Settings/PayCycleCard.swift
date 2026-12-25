@@ -12,7 +12,7 @@ struct PayCycleCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            SettingsRow("payCycle.title", systemImage: "calendar", detail: Text("payCycle.detail")) {
+            SettingsRow("payCycle.title", detail: Text("payCycle.detail")) {
                 if !form.loadFailed {
                     CompactMenu(title: "payCycle.title", options: PayCycleForm.options, selection: $form.selection,
                                 label: LedgerFormat.startDay, shortLabel: LedgerFormat.startDay)
@@ -40,7 +40,9 @@ struct PayCycleCard: View {
                 }
             }
         }
-        .card(padding: Spacing.m)
+        .padding(.bottom, Spacing.s)
+        .overlay(alignment: .top) { Hairline() }
+        .ruledBelow()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("payCycle.card")
     }
@@ -134,7 +136,7 @@ struct PayCyclePanel: View {
         }
         .padding(Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .paperBox(radius: Radius.control)
     }
 
     private func budget(_ plan: PayCyclePlan) -> Text {

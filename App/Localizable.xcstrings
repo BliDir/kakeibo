@@ -969,57 +969,6 @@
         }
       }
     },
-    "budget.basis": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Based on the expenses you record, not bank activity."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "銀行の取引ではなく、記録した支出をもとにしています。"
-          }
-        }
-      }
-    },
-    "budget.card.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your budget"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今月の予算"
-          }
-        }
-      }
-    },
-    "budget.card.title.period": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your budget"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今期の予算"
-          }
-        }
-      }
-    },
     "budget.closed": {
       "extractionState": "manual",
       "localizations": {
@@ -1156,6 +1105,74 @@
         }
       }
     },
+    "budget.face.frustrated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frustrated face: over budget"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "困った顔：予算超過"
+          }
+        }
+      }
+    },
+    "budget.face.happy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Happy face: under 80% of the budget"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "笑顔：予算の80%未満"
+          }
+        }
+      }
+    },
+    "budget.face.worried": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worried face: 80% or more of the budget is used"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "心配な顔：予算の80%以上を使用"
+          }
+        }
+      }
+    },
+    "budget.gauge.of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予算 %@"
+          }
+        }
+      }
+    },
     "budget.left": {
       "extractionState": "manual",
       "localizations": {
@@ -1241,6 +1258,23 @@
         }
       }
     },
+    "budget.preset.set %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the budget to %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予算を%@にする"
+          }
+        }
+      }
+    },
     "budget.problem.notPositive": {
       "extractionState": "manual",
       "localizations": {
@@ -1288,6 +1322,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "999,999,999円までです"
+          }
+        }
+      }
+    },
+    "budget.progress.full %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% used · nothing left"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%使用 · 残りなし"
           }
         }
       }
@@ -1611,6 +1662,120 @@
           "stringUnit": {
             "state": "translated",
             "value": "使った金額 %@ / 予算"
+          }
+        }
+      }
+    },
+    "budget.strip.daysLeft %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days left"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あと%lld日"
+          }
+        }
+      }
+    },
+    "budget.strip.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り"
+          }
+        }
+      }
+    },
+    "budget.strip.over": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over by"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超過"
+          }
+        }
+      }
+    },
+    "budget.strip.tax": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tax"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消費税"
+          }
+        }
+      }
+    },
+    "budget.strip.tax.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消費税"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tax"
+          }
+        }
+      }
+    },
+    "budget.strip.week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今週"
           }
         }
       }
@@ -4567,6 +4732,57 @@
         }
       }
     },
+    "ledger.alerts.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ"
+          }
+        }
+      }
+    },
+    "ledger.alerts.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン"
+          }
+        }
+      }
+    },
+    "ledger.budget.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit budget"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予算を編集"
+          }
+        }
+      }
+    },
     "ledger.empty.footnote": {
       "extractionState": "manual",
       "localizations": {
@@ -4631,6 +4847,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "まずはレシート1枚から"
+          }
+        }
+      }
+    },
+    "ledger.entries %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entry"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entries"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld件"
           }
         }
       }
@@ -4842,6 +5087,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld件"
+          }
+        }
+      }
+    },
+    "ledger.row.manual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手入力"
           }
         }
       }
@@ -5356,6 +5618,23 @@
         }
       }
     },
+    "review.check.clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All clear"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認済み"
+          }
+        }
+      }
+    },
     "review.check.count %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -5759,6 +6038,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存するには日付を選んでください"
+          }
+        }
+      }
+    },
+    "review.quick.add %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を足す"
           }
         }
       }
@@ -7237,6 +7533,40 @@
         }
       }
     },
+    "summary.categories.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "category"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カテゴリ"
+          }
+        }
+      }
+    },
+    "summary.categories.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "categories"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カテゴリ"
+          }
+        }
+      }
+    },
     "summary.change.down %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -7369,23 +7699,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存したレシートと手入力の記録だけを集計しています。"
-          }
-        }
-      }
-    },
-    "summary.receipts": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Receipts"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "件数"
           }
         }
       }

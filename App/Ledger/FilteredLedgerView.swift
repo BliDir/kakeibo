@@ -8,7 +8,6 @@ import SwiftUI
 struct FilteredLedgerView: View {
     let model: LedgerModel
     let target: InsightTarget
-    let photoStore: PhotoStore?
     let onSelect: (Expense) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -61,7 +60,7 @@ struct FilteredLedgerView: View {
                             .card()
                     } else {
                         ForEach(DayGroup.group(expenses), id: \.dayKey) { day in
-                            DaySection(day: day, photoStore: photoStore, onSelect: onSelect)
+                            DaySection(day: day, onSelect: onSelect)
                         }
                     }
                 }

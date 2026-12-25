@@ -1,222 +1,254 @@
 import KakeiboCore
 import SwiftUI
 
-/// "Your budget" on the ledger (v1.1, B-05; visual refresh, UI-06): what is left (or over) this
-/// month in large type, spent against the budget, the bar and its status in words, and for the
-/// current month "Available this week". Every figure comes from `BudgetSummary` (Core); this
-/// view only lays it out.
-struct BudgetProgressView: View {
+/// The month's budget under the hero total (Quiet Paper, issue 114): the spending face, a thin
+/// gauge, "3% used" and "of ¥200,000". Tapping it edits the current month's budget; the strip's
+/// Edit button does the same for VoiceOver. Every figure comes from `BudgetSummary` (Core).
+struct BudgetGauge: View {
     let summary: BudgetSummary
-    /// True for the current month: Edit, the weekly box and the alerts link. Past months are view only.
+    /// True for the current month. Past months are view only.
     let isCurrentMonth: Bool
     let onEdit: () -> Void
-    /// Opens the budget alert settings (current month only).
-    var onAlertSettings: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if let budgetYen = summary.budgetYen, let spent = summary.spentYen, let mood = summary.mood {
+            HStack(spacing: Spacing.s) {
+                SpendingFace(mood: mood)
+                VStack(alignment: .leading, spacing: 6) {
+                    // Clamped to full; the percentage beside it is not.
+                    ThinBar(fraction: summary.progressFraction ?? 0, color: barColor(mood))
+                    let layout = typeSize >= .xLarge
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xs))
+                    layout {
+                        status(mood)
+                        Spacer(minLength: 0)
+                        value(spent: spent, budgetYen: budgetYen)
+                    }
+                }
+            }
+            .frame(maxWidth: 300)
+            .contentShape(Rectangle())
+            .onTapGesture { if isCurrentMonth { onEdit() } }
+        }
+    }
+
+    private func barColor(_ mood: SpendingMood) -> Color {
+        switch mood {
+        case .happy: Theme.stamp
+        case .worried: Theme.warning
+        case .frustrated: Theme.destructive
+        }
+    }
+
+    /// "21% used", "82% used · close to budget", "102% used · over budget". Text, not only color.
+    private func status(_ mood: SpendingMood) -> some View {
+        let percent = summary.percentSpent ?? 0
+        let text = switch mood {
+        case .happy: isCurrentMonth ? Text("budget.progress.used \(percent)") : Text("budget.progress.within \(percent)")
+        case .worried: summary.remainingYen == 0 ? Text("budget.progress.full \(percent)") : Text("budget.progress.near \(percent)")
+        case .frustrated: Text("budget.progress.over \(percent)")
+        }
+        return text
+            .font(.caption.weight(mood == .happy ? .regular : .semibold))
+            .foregroundStyle(mood == .happy ? Theme.secondaryText : mood == .worried ? Theme.warningText : Theme.destructive)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("budget.status")
+    }
+
+    /// "of ¥200,000". VoiceOver: "5,198 yen spent of, 200,000 yen"; the budget comes last.
+    private func value(spent: Int, budgetYen: Int) -> some View {
+        Text("budget.gauge.of \(LedgerFormat.yen(budgetYen))")
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(Theme.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(Text(verbatim: String(localized: "budget.spentOf \(LedgerFormat.spokenYen(spent))")
+                + ", " + LedgerFormat.spokenYen(budgetYen)))
+            .accessibilityIdentifier("budget.value")
+    }
+}
+
+/// Left (or over), this week and tax, between hairlines. Past months: saved (or over) and tax,
+/// with a note that they are view only.
+struct BudgetStrip: View {
+    let summary: BudgetSummary
+    let taxYen: Int
+    let isCurrentMonth: Bool
+    let onEdit: () -> Void
 
     @Environment(\.periods) private var periods
     private var isPayPeriod: Bool { !periods.isCalendarMonth(summary.month) }
 
     var body: some View {
-        if let budgetYen = summary.budgetYen, let spent = summary.spentYen, let remaining = summary.remainingYen {
-            VStack(alignment: .leading, spacing: Spacing.m) {
-                header
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    remainingHero(remaining)
-                    spentLine(spent: spent, budgetYen: budgetYen)
-                }
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    progressBar
-                    statusLabel(summary.percentSpent ?? 0)
-                }
-                if isCurrentMonth, let week = summary.weeklyAllowance {
-                    WeeklyAllowanceBox(week: week, month: summary.month, overBudget: remaining <= 0)
-                }
-                Label("budget.basis", systemImage: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                if isCurrentMonth, let onAlertSettings {
-                    Button(action: onAlertSettings) {
-                        Label("budget.alertSettings", systemImage: "bell")
+        if let remaining = summary.remainingYen {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                RuledStrip {
+                    left(remaining)
+                    if isCurrentMonth, let week = summary.weeklyAllowance {
+                        weekly(week, usedUp: remaining <= 0)
                     }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                    .accessibilityIdentifier("budget.alertSettings")
+                    StripCell(title: "budget.strip.tax", yen: taxYen, detail: Text("budget.strip.tax.detail"))
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("budget.tax")
+                }
+                if !isCurrentMonth {
+                    Label(isPayPeriod ? "budget.closed.period" : "budget.closed", systemImage: "lock")
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("budget.closed")
                 }
             }
         }
     }
 
-    // MARK: Title and Edit
-
-    private var header: some View {
-        AdaptiveStack(spacing: Spacing.xs) {
-            Text(isPayPeriod ? "budget.card.title.period" : "budget.card.title")
-                .font(.sectionTitle)
-                .foregroundStyle(Theme.text)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Spacing.xs)
-            if isCurrentMonth {
-                Button("budget.edit", action: onEdit)
-                    .buttonStyle(TextButtonStyle())
-                    .accessibilityIdentifier("budget.edit")
-            } else {
-                Label(isPayPeriod ? "budget.closed.period" : "budget.closed", systemImage: "lock")
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("budget.closed")
-            }
-        }
-    }
-
-    // MARK: Left or over
-
-    /// "LEFT THIS MONTH ¥194,802" (past months: "SAVED"), or "OVER BUDGET BY ¥198" in vermilion.
-    private func remainingHero(_ remaining: Int) -> some View {
+    /// "LEFT ¥194,802 · 31 days left" with Edit, "SAVED ¥1,722" or "OVER BY ¥198" in red.
+    private func left(_ remaining: Int) -> some View {
         let over = remaining < 0
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(over ? "budget.over" : !isCurrentMonth ? "budget.saved" : isPayPeriod ? "budget.left.period" : "budget.left")
-                .eyebrow(uppercase: false)
-            YenText(over ? -remaining : remaining)
-                .font(.system(.largeTitle, weight: .semibold).monospacedDigit())
-                .foregroundStyle(over ? Theme.destructive : Theme.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        // VoiceOver: "Left this month, 194,802 yen".
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(over ? "budget.over" : "budget.left")
+        let days = isCurrentMonth ? summary.weeklyAllowance?.daysLeftInMonth : nil
+        let spokenTitle: LocalizedStringKey = over ? "budget.over" : !isCurrentMonth ? "budget.saved"
+            : isPayPeriod ? "budget.left.period" : "budget.left"
+        return StripCell(
+            title: over ? "budget.strip.over" : isCurrentMonth ? "budget.strip.left" : "budget.saved",
+            spokenTitle: spokenTitle,
+            yen: over ? -remaining : remaining,
+            detail: days.map { Text("budget.strip.daysLeft \($0)") },
+            tint: over ? Theme.destructive : Theme.text,
+            identifier: over ? "budget.over" : "budget.left",
+            onEdit: isCurrentMonth ? onEdit : nil
+        )
     }
 
-    /// "¥5,198 spent of ¥200,000"; the budget comes last, so VoiceOver ends on it.
-    private func spentLine(spent: Int, budgetYen: Int) -> some View {
-        // Stacked at the accessibility sizes: side by side, the budget broke inside its digits.
-        AdaptiveStack(spacing: 4) {
-            Text("budget.spentOf \(LedgerFormat.yen(spent))")
-            YenText(budgetYen).foregroundStyle(Theme.text)
-        }
-        .font(.footnote.monospacedDigit())
-        .foregroundStyle(Theme.secondaryText)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("budget.value")
+    /// "THIS WEEK ¥18,636 · 25–27 Dec". VoiceOver also hears how it is worked out.
+    private func weekly(_ week: WeeklyAllowance, usedUp: Bool) -> some View {
+        StripCell(title: "budget.strip.week", yen: week.yen,
+                  detail: Text(verbatim: LedgerFormat.shortDates(from: week.fromDayKey, through: week.throughDayKey)),
+                  tint: usedUp ? Theme.secondaryText : Theme.text)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: spoken(week, usedUp: usedUp)))
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityIdentifier("budget.week")
     }
 
-    // MARK: Progress
-
-    private enum Level { case normal, near, over }
-
-    private var level: Level {
-        let percent = summary.percentSpent ?? 0
-        return percent >= 100 ? .over : percent >= 80 ? .near : .normal
+    private func spoken(_ week: WeeklyAllowance, usedUp: Bool) -> String {
+        let from = LedgerFormat.spokenDay(week.fromDayKey)
+        let through = LedgerFormat.spokenDay(week.throughDayKey)
+        let range = week.daysLeftInWeek == 1 ? from : String(localized: "budget.week.range \(from) \(through)")
+        let days = String(localized: "budget.week.days \(week.daysLeftInWeek)")
+        return [
+            String(localized: "budget.week.title"),
+            LedgerFormat.spokenYen(week.yen),
+            String(localized: "budget.week.subtitle \("\(range) · \(days)")"),
+            explanation(week, usedUp: usedUp),
+        ].joined(separator: ", ")
     }
 
-    private var barColor: Color {
-        if !isCurrentMonth { return Theme.secondaryText }
-        switch level {
-        case .normal: return Theme.accent
-        case .near: return Theme.warning
-        case .over: return Theme.destructive
-        }
-    }
-
-    /// The bar is clamped to full; the percentage and amounts around it are not.
-    private var progressBar: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.field)
-                Capsule().fill(barColor)
-                    .frame(width: proxy.size.width * (summary.progressFraction ?? 0))
+    private func explanation(_ week: WeeklyAllowance, usedUp: Bool) -> String {
+        let month = summary.month
+        let name = LedgerFormat.name(month, periods)
+        if isPayPeriod {
+            if usedUp {
+                let next = LedgerFormat.shortDay(periods.range(for: month.next).startDayKey)
+                return String(localized: "budget.week.usedUp.period \(name) \(next)")
             }
+            if week.daysLeftInMonth == 1 { return String(localized: "budget.week.lastDay.period") }
+            return String(localized: "budget.week.explain.period \(week.daysLeftInMonth)")
         }
-        .frame(height: 12)
-        .accessibilityHidden(true)
-    }
-
-    /// "21% used", "82% used · close to budget", "102% used · over budget". Text, not only color.
-    @ViewBuilder private func statusLabel(_ percent: Int) -> some View {
-        Group {
-            switch level {
-            case .normal:
-                if isCurrentMonth {
-                    Text("budget.progress.used \(percent)").foregroundStyle(Theme.success)
-                } else {
-                    Label { Text("budget.progress.within \(percent)") } icon: { Image(systemName: "checkmark").accessibilityHidden(true) }
-                        .foregroundStyle(Theme.success)
-                }
-            case .near:
-                Label { Text("budget.progress.near \(percent)") } icon: { Image(systemName: "exclamationmark.triangle").accessibilityHidden(true) }
-                    .foregroundStyle(Theme.warningText)
-            case .over:
-                Label { Text("budget.progress.over \(percent)") } icon: { Image(systemName: "exclamationmark.circle").accessibilityHidden(true) }
-                    .foregroundStyle(Theme.destructive)
-            }
+        if usedUp {
+            return String(localized: "budget.week.usedUp \(name) \(LedgerFormat.shortDay(month.next.key + "-01"))")
         }
-        .font(.footnote.weight(.semibold))
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("budget.status")
+        if week.daysLeftInMonth == 1 { return String(localized: "budget.week.lastDay \(name)") }
+        return String(localized: "budget.week.explain \(week.daysLeftInMonth) \(name)")
     }
 }
 
-/// "Available this week ¥24,329 · Thu, Nov 5 – Sun, Nov 8 (4 days)", with how it is worked out.
-private struct WeeklyAllowanceBox: View {
-    let week: WeeklyAllowance
-    let month: LedgerMonth
-    let overBudget: Bool
-
-    @Environment(\.periods) private var periods
+/// Key figures side by side between two hairlines, with thin rules between them; stacked
+/// when the text is large, where a third of the screen is too narrow for a label and Edit.
+struct RuledStrip<Content: View>: View {
+    @ViewBuilder var content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("budget.week.title").eyebrow(uppercase: false)
-            YenText(week.yen)
-                .font(.system(.title, weight: .semibold).monospacedDigit())
-                .foregroundStyle(overBudget ? Theme.secondaryText : Theme.text)
-                .accessibilityIdentifier("budget.week.amount")
-            Text(verbatim: rangeText)
-                .font(.caption.weight(.medium))
-                .accessibilityIdentifier("budget.week.range")
-            explanation
-                .font(.caption)
-        }
-        .foregroundStyle(Theme.text)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(overBudget ? Theme.field : Theme.accentTint,
-                    in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("budget.week")
-    }
-
-    /// "Thu, Nov 5 – Sun, Nov 8 · 4 days" / "11月5日(木)〜11月8日(日) · 4日間"; one day shows once.
-    private var rangeText: String {
-        let from = LedgerFormat.shortDay(week.fromDayKey)
-        let through = LedgerFormat.shortDay(week.throughDayKey)
-        let days = String(localized: "budget.week.days \(week.daysLeftInWeek)")
-        let range = week.daysLeftInWeek == 1 ? from : String(localized: "budget.week.range \(from) \(through)")
-        // English pairs the Japanese label here, as in the design ("今週使える金額 · Fri, Nov 6 – …"),
-        // so the title stays short and never breaks inside the Japanese word.
-        return String(localized: "budget.week.subtitle \("\(range) · \(days)")")
-    }
-
-    private var explanation: Text {
-        let monthName = LedgerFormat.name(month, periods)
-        if !periods.isCalendarMonth(month) {
-            if overBudget {
-                let next = LedgerFormat.shortDay(periods.range(for: month.next).startDayKey)
-                return Text("budget.week.usedUp.period \(monthName) \(next)")
+        Group(subviews: content) { cells in
+            if typeSize >= .xxLarge {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(cells.enumerated()), id: \.element.id) { index, cell in
+                        if index > 0 { Hairline() }
+                        cell.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Spacing.s)
+                    }
+                }
+            } else {
+                HStack(alignment: .top, spacing: Spacing.s) {
+                    ForEach(Array(cells.enumerated()), id: \.element.id) { index, cell in
+                        if index > 0 { Rectangle().fill(Theme.divider).frame(width: 1).accessibilityHidden(true) }
+                        cell.frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, Spacing.s)
             }
-            if week.daysLeftInMonth == 1 { return Text("budget.week.lastDay.period") }
-            return Text("budget.week.explain.period \(week.daysLeftInMonth)")
         }
-        if overBudget {
-            return Text("budget.week.usedUp \(monthName) \(LedgerFormat.shortDay(month.next.key + "-01"))")
+        .overlay(alignment: .top) { Hairline() }
+        .ruledBelow()
+    }
+}
+
+/// One figure in a `RuledStrip`: a small label, the amount, and a detail line.
+private struct StripCell: View {
+    let title: LocalizedStringKey
+    var spokenTitle: LocalizedStringKey?
+    let yen: Int
+    var detail: Text?
+    var tint: Color = Theme.text
+    /// For the figure as one element, when the cell also holds Edit.
+    var identifier: String?
+    var onEdit: (() -> Void)?
+
+    var body: some View {
+        if let identifier {
+            figure
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(identifier)
+                .overlay(alignment: .topTrailing) {
+                    if let onEdit { editButton(onEdit) }
+                }
+        } else {
+            figure
         }
-        if week.daysLeftInMonth == 1 {
-            return Text("budget.week.lastDay \(monthName)")
+    }
+
+    private var figure: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).eyebrow()
+                .accessibilityLabel(Text(spokenTitle ?? title))
+            YenText(yen)
+                .font(.amountFigure)
+                .foregroundStyle(tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            if let detail {
+                detail.font(.caption).foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        return Text("budget.week.explain \(week.daysLeftInMonth) \(monthName)")
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Beside the label, with a 44 pt tap area that reaches into the strip's padding.
+    private func editButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 2) {
+                Text("budget.edit")
+                Image(systemName: "chevron.right").imageScale(.small).accessibilityHidden(true)
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Theme.accent)
+            .frame(minWidth: minimumTapTarget, minHeight: minimumTapTarget, alignment: .trailing)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .offset(y: -15)
+        .accessibilityIdentifier("budget.edit")
     }
 }

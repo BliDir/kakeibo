@@ -1,21 +1,17 @@
 import KakeiboCore
 import SwiftUI
 
-/// A rounded section on the soft grey surface; amber border when it holds a field to check.
+/// A paper box; amber when it holds a field to check.
 struct Card<Content: View>: View {
     var highlight = false
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         VStack(alignment: .leading, spacing: 0) { content }
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, Spacing.s)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(highlight ? Theme.warningFill : Theme.surface, in: shape)
-            .overlay {
-                if highlight { shape.stroke(Theme.warning, lineWidth: 2) }
-            }
+            .paperBox(fill: highlight ? Theme.warningFill : Theme.surface, border: highlight ? Theme.warning : Theme.border)
     }
 }
 
@@ -61,38 +57,68 @@ extension View {
         padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(minHeight: 44)
-            .background(highlight ? Theme.warningFill : Theme.field, in: RoundedRectangle(cornerRadius: 10))
+            .background(highlight ? Theme.warningFill : Theme.field, in: RoundedRectangle(cornerRadius: Radius.chip))
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
+                RoundedRectangle(cornerRadius: Radius.chip)
                     .stroke(highlight ? Theme.warning : Theme.border, lineWidth: highlight ? 2 : 1)
             )
     }
 }
 
-/// A category chip: color dot, English and Japanese name.
-struct CategoryChip: View {
+/// Every category as a tile, three to a row: symbol, then its name in the UI language over the
+/// other one. One wide tile per row at the accessibility text sizes.
+struct CategoryTileGrid: View {
+    @Binding var selection: ExpenseCategory?
+    @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
+
+    var body: some View {
+        let columns = isAccessibilityTextSize ? 1 : 3
+        let all = ExpenseCategory.allCases
+        VStack(spacing: Spacing.xs) {
+            ForEach(Array(stride(from: 0, to: all.count, by: columns)), id: \.self) { start in
+                HStack(spacing: Spacing.xs) {
+                    ForEach(all[start..<min(start + columns, all.count)], id: \.self) { category in
+                        CategoryTile(category: category, selected: selection == category) { selection = category }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+private struct CategoryTile: View {
     let category: ExpenseCategory
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
+        let language = LedgerFormat.language
         Button(action: action) {
-            HStack(spacing: 6) {
+            VStack(spacing: 2) {
                 Image(systemName: category.symbolName)
-                    .font(.caption.weight(.semibold))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(category.color)
-                    .accessibilityHidden(true)
-                // UI language first: "食料品 Groceries" / "Groceries 食料品".
-                Text(verbatim: category.pairedLabel)
+                    .frame(minHeight: 20)
+                Text(verbatim: category.displayName(for: language))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(selected ? Theme.accent : Theme.text)
+                Text(verbatim: category.displayName(for: language == .ja ? .en : .ja))
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
             }
-            .font(.footnote.weight(selected ? .bold : .regular))
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(selected ? Theme.accentTint : Theme.field, in: Capsule())
-            .overlay(Capsule().stroke(selected ? Theme.accent : Theme.border, lineWidth: selected ? 2 : 1))
-            .foregroundStyle(selected ? Theme.accent : Theme.text)
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
+            .paperBox(radius: Radius.control, fill: selected ? Theme.accentTint : Theme.field,
+                      border: selected ? Theme.accent : Theme.border)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // "Groceries 食料品", as in the ledger.
+        .accessibilityLabel(Text(verbatim: category.pairedLabel))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("category.\(category.rawValue)")
     }
@@ -130,51 +156,6 @@ struct PaymentMenu: View {
     }
 }
 
-/// Lays children out in rows, wrapping to the next row when one is full.
-struct FlowLayout: Layout {
-    var spacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = arrange(subviews, width: proposal.width ?? .infinity)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
-        let width = rows.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var y = bounds.minY
-        for row in arrange(subviews, width: bounds.width) {
-            var x = bounds.minX
-            for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-                x += size.width + spacing
-            }
-            y += row.height + spacing
-        }
-    }
-
-    private struct Row { var indices: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
-
-    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
-        var rows: [Row] = []
-        var current = Row()
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            let extra = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            if extra > width, !current.indices.isEmpty {
-                rows.append(current)
-                current = Row()
-            }
-            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            current.height = max(current.height, size.height)
-            current.indices.append(index)
-        }
-        if !current.indices.isEmpty { rows.append(current) }
-        return rows
-    }
-}
-
 /// A label and an editable yen amount on one row (tax lines).
 struct YenRow: View {
     let label: LocalizedStringKey
@@ -203,7 +184,7 @@ struct YenRow: View {
     }
 }
 
-/// One receipt item: name, English name, rate tag and price; discounts in vermilion.
+/// One receipt item: name, English name, rate tag and price; discounts in red.
 struct ItemRow: View {
     let item: LineItemDraft
 
@@ -219,7 +200,7 @@ struct ItemRow: View {
             Text(verbatim: item.isReducedRate ? "8%" : "10%")
                 .font(.caption2)
                 .padding(.horizontal, 6).padding(.vertical, 1)
-                .background(item.isReducedRate ? Theme.reducedRateFill : Theme.divider, in: RoundedRectangle(cornerRadius: 6))
+                .background(item.isReducedRate ? Theme.reducedRateFill : Theme.track, in: RoundedRectangle(cornerRadius: 6))
                 .foregroundStyle(item.isReducedRate ? Theme.reducedRateText : Theme.standardRateText)
             YenText(item.priceYen)
                 .font(.amountSmall)
@@ -323,9 +304,9 @@ struct CenteredTitleLayout: Layout {
 
 /// An in-app confirmation (never a system alert), on the shared `ActionPanel`.
 ///
-/// - Delete-style (default): the vermilion confirm first, then a soft "keep" button.
-/// - `keepFirst` (discard): "Keep editing" is the green main action and the destructive
-///   choice is the vermilion text button under it, so the safe choice is the obvious one.
+/// - Delete-style (default): the red confirm first, then a soft "keep" button.
+/// - `keepFirst` (discard): "Keep editing" is the ink main action and the destructive
+///   choice is the red text button under it, so the safe choice is the obvious one.
 struct ConfirmPanel<Content: View>: View {
     var systemImage = "trash"
     let title: LocalizedStringKey
@@ -333,7 +314,7 @@ struct ConfirmPanel<Content: View>: View {
     let confirmTitle: LocalizedStringKey
     var keepTitle: LocalizedStringKey = "confirm.keepEditing"
     var keepFirst = false
-    /// The confirmation loses nothing (a changed setting): green, not vermilion.
+    /// The confirmation loses nothing (a changed setting): ink, not red.
     var isPrincipal = false
     let onConfirm: () -> Void
     let onCancel: () -> Void
@@ -489,7 +470,7 @@ struct ReceiptLink: View {
                     .accessibilityHidden(true)
             }
             .padding(Spacing.s)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .paperBox()
             .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
         .buttonStyle(.plain)

@@ -3,8 +3,7 @@ import KakeiboCore
 import SwiftUI
 
 /// Debug screen: the design system in the current appearance. Brand, every color, the type
-/// scale, spacing, cards, headers, tags and every button style, including the opaque fallback
-/// that Reduce Transparency and Increased Contrast use. Switch the iPhone between light and dark
+/// scale, spacing, cards, headers, tags, faces and every button and tile style. Switch the iPhone between light and dark
 /// while it is open: everything follows live. Debug only, so not localized.
 struct DesignTokensView: View {
     @Environment(\.dismiss) private var dismiss
@@ -16,10 +15,10 @@ struct DesignTokensView: View {
         ("groundLight", Theme.groundLight), ("ground", Theme.ground), ("surface", Theme.surface),
         ("field", Theme.field), ("border", Theme.border), ("divider", Theme.divider),
         ("text", Theme.text), ("secondaryText", Theme.secondaryText), ("pending", Theme.pending),
-        ("accent", Theme.accent), ("accentTint", Theme.accentTint), ("onAccent", Theme.onAccent),
-        ("secondaryFill", Theme.secondaryFill), ("secondaryFillOpaque", Theme.secondaryFillOpaque),
-        ("secondaryBorder", Theme.secondaryBorder),
-        ("success", Theme.success), ("destructive 朱", Theme.destructive), ("onDestructive", Theme.onDestructive),
+        ("accent", Theme.accent), ("accentTint", Theme.accentTint), ("borderStrong", Theme.borderStrong),
+        ("ink", Theme.ink), ("onInk", Theme.onInk), ("stamp 朱", Theme.stamp), ("onStamp", Theme.onStamp),
+        ("track", Theme.track), ("switchOn", Theme.switchOn),
+        ("success", Theme.success), ("destructive", Theme.destructive), ("onDestructive", Theme.onDestructive),
         ("destructiveFill", Theme.destructiveFill), ("destructiveText", Theme.destructiveText),
         ("warning", Theme.warning), ("warningFill", Theme.warningFill), ("warningText", Theme.warningText),
         ("reducedRateFill", Theme.reducedRateFill), ("reducedRateText", Theme.reducedRateText),
@@ -73,24 +72,27 @@ struct DesignTokensView: View {
 
     private var buttons: some View {
         section("Buttons") {
-            Button {} label: { Label { Text(verbatim: "Scan 読み取る") } icon: { Image(systemName: "doc.viewfinder") } }
-                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
             HStack(spacing: Spacing.xs) {
-                Button {} label: { Label { Text(verbatim: "Photo") } icon: { Image(systemName: "photo.on.rectangle") } }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                Button {} label: { Label { Text(verbatim: "Manual") } icon: { Image(systemName: "plus") } }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                Button {} label: { ActionTileLabel(title: "scan.action.scan.short", systemImage: "doc.viewfinder", code: "OCR") }
+                    .buttonStyle(ActionTileStyle(isStamp: true))
+                Button {} label: { ActionTileLabel(title: "scan.action.photo.short", systemImage: "photo", code: "LIB") }
+                    .buttonStyle(ActionTileStyle())
+                Button {} label: { ActionTileLabel(title: "scan.action.manual", systemImage: "pencil", code: "KEY") }
+                    .buttonStyle(ActionTileStyle())
             }
-            caption("Secondary on the ground: soft glass in light mode.")
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Button {} label: { Text(verbatim: "Export this month") }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                caption("Secondary on a card.")
-                Button {} label: { Text(verbatim: "Export this month") }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true, forceOpaque: true))
-                caption("Opaque fallback (Reduce Transparency, Increased Contrast, dark).")
+            .fixedSize(horizontal: false, vertical: true)
+            caption("Action tiles: one stamp, the others paper.")
+            HStack(spacing: Spacing.s) {
+                ForEach(SpendingMood.allCases, id: \.self) { SpendingFace(mood: $0) }
+                Button {} label: { Image(systemName: "bell") }.buttonStyle(CircleButtonStyle())
+                    .accessibilityLabel(Text(verbatim: "Alerts"))
             }
-            .card(padding: Spacing.m)
+            caption("Spending faces: under 80%, 80% to 100%, over. Round icon button.")
+            QuickAmounts(amounts: [100, 500, 1_000, 5_000], mode: .add, idPrefix: "tokens.quick") { _ in }
+            Button {} label: { Text(verbatim: "Save ¥1,310") }
+                .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+            Button {} label: { Text(verbatim: "Export this month") }
+                .buttonStyle(SecondaryButtonStyle(fullWidth: true))
             Button {} label: { Text(verbatim: "Save ¥1,310") }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .disabled(true)
@@ -126,7 +128,7 @@ struct DesignTokensView: View {
             Label { Text(verbatim: "Check the amount 金額を確認") } icon: { Image(systemName: "exclamationmark.triangle") }
                 .font(.footnote).padding(Spacing.s)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.warningFill, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                .paperBox(radius: Radius.control, fill: Theme.warningFill, border: Theme.warning.opacity(0.4))
                 .foregroundStyle(Theme.warningText)
             Label { Text(verbatim: "Verified 確認済み") } icon: { Image(systemName: "checkmark") }
                 .font(.footnote).foregroundStyle(Theme.success)

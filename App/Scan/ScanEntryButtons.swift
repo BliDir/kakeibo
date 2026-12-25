@@ -1,11 +1,11 @@
 import KakeiboScan
 import SwiftUI
 
-/// The ledger's three ways to add an expense: Scan (solid, the main action), Photo and Manual
-/// (soft-glass secondary). Scan opens the VisionKit document camera, Photo the system photo
-/// picker, Manual an empty review form. They sit side by side, and stack at the accessibility
-/// text sizes. Without a document camera (the simulator) Scan stays visible but disabled,
-/// with a hint to choose a photo instead.
+/// The ledger's three ways to add an expense, as Quiet Paper action tiles: Scan (the vermilion
+/// stamp, the main action), Photo and Manual (paper). Scan opens the VisionKit document camera,
+/// Photo the system photo picker, Manual an empty review form. They sit side by side, and stack
+/// at the accessibility text sizes. Without a document camera (the simulator) Scan stays visible
+/// but disabled, with a hint to choose a photo instead.
 struct ScanEntryButtons: View {
     let session: ScanSession
     let onManual: () -> Void
@@ -14,14 +14,20 @@ struct ScanEntryButtons: View {
     @State private var photoRequested = false
     @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
 
+    #if DEBUG
+    /// `KAKEIBO_SCAN_TILE=1` shows Scan as on a real iPhone, for screenshots on the simulator.
     private let cameraAvailable = DocumentCameraView.isAvailable
+        || ProcessInfo.processInfo.environment["KAKEIBO_SCAN_TILE"] == "1"
+    #else
+    private let cameraAvailable = DocumentCameraView.isAvailable
+    #endif
 
     var body: some View {
         Group {
             if isAccessibilityTextSize {
                 VStack(spacing: Spacing.xs) { tiles }
             } else {
-                HStack(spacing: 10) { tiles }
+                HStack(spacing: Spacing.xs) { tiles }
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -30,61 +36,27 @@ struct ScanEntryButtons: View {
     }
 
     @ViewBuilder private var tiles: some View {
-        scan
-        photo
-        manual
-    }
-
-    private var scan: some View {
         Button { cameraRequested = true } label: {
-            TileLabel(title: "scan.action.scan.short", systemImage: "doc.viewfinder")
+            ActionTileLabel(title: "scan.action.scan.short", systemImage: "doc.viewfinder", code: "OCR")
         }
-        .buttonStyle(PrimaryButtonStyle(fullWidth: true, shape: .tile))
+        .buttonStyle(ActionTileStyle(isStamp: true))
         .disabled(!cameraAvailable)
         .accessibilityLabel(Text("scan.action.scan"))
         .accessibilityHint(cameraAvailable ? Text(verbatim: "") : Text("scan.camera.unavailable"))
         .accessibilityIdentifier("scan.camera")
-    }
 
-    private var photo: some View {
         Button { photoRequested = true } label: {
-            TileLabel(title: "scan.action.photo.short", systemImage: "photo.on.rectangle")
+            ActionTileLabel(title: "scan.action.photo.short", systemImage: "photo", code: "LIB")
         }
-        .buttonStyle(SecondaryButtonStyle(fullWidth: true, shape: .tile))
+        .buttonStyle(ActionTileStyle())
         .accessibilityLabel(Text("scan.action.photo"))
         .accessibilityIdentifier("scan.photo")
-    }
 
-    private var manual: some View {
         Button(action: onManual) {
-            TileLabel(title: "scan.action.manual", systemImage: "square.and.pencil")
+            ActionTileLabel(title: "scan.action.manual", systemImage: "pencil", code: "KEY")
         }
-        .buttonStyle(SecondaryButtonStyle(fullWidth: true, shape: .tile))
+        .buttonStyle(ActionTileStyle())
         .accessibilityLabel(Text("ledger.add"))
         .accessibilityIdentifier("ledger.add")
-    }
-}
-
-/// Icon over label in a tile; icon beside label at the accessibility sizes, where each tile is
-/// a full-width row.
-private struct TileLabel: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
-
-    var body: some View {
-        Group {
-            if isAccessibilityTextSize {
-                HStack(spacing: Spacing.xs) { icon; Text(title) }
-            } else {
-                VStack(spacing: 6) { icon; Text(title).lineLimit(2).minimumScaleFactor(0.8) }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var icon: some View {
-        Image(systemName: systemImage).font(.title3.weight(.medium)).accessibilityHidden(true)
     }
 }

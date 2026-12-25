@@ -1,7 +1,8 @@
 import SwiftUI
 
-// Shared layout and components for the visual refresh (UI-01). Screens are moved onto them in
-// UI-02 to UI-06; use these instead of one-off paddings, corner radii or button looks.
+// Shared layout and components (UI-01), in the Quiet Paper style (issue 114): hairlines instead
+// of filled cards, serif titles and amounts, ink buttons and one vermilion stamp. Use these
+// instead of one-off paddings, corner radii or button looks.
 
 // MARK: - Spacing and shape
 
@@ -16,27 +17,40 @@ enum Spacing {
 /// Corner radii, always drawn continuous.
 enum Radius {
     /// Cards and grouped rows.
-    static let card: CGFloat = 22
-    /// Tiles inside a card, banners, inputs.
-    static let control: CGFloat = 14
-    /// Small chips and tags.
-    static let chip: CGFloat = 10
+    static let card: CGFloat = 14
+    /// The entry tiles (Scan / Photo / Manual).
+    static let tile: CGFloat = 12
+    /// Buttons, banners and tiles inside a box.
+    static let control: CGFloat = 10
+    /// Inputs and small chips.
+    static let chip: CGFloat = 8
 }
 
 /// The smallest tap target, in points.
 let minimumTapTarget: CGFloat = 44
 
 extension View {
-    /// The shared horizontal screen inset: 24 pt, or 20 / 16 pt on narrower screens.
+    /// The shared horizontal screen inset: 20 pt, or 16 pt on narrower screens.
     func screenInset() -> some View {
         modifier(ScreenInset())
     }
 
-    /// A card: `Theme.surface`, 22 pt continuous corners, 20 pt padding by default.
-    func card(padding: CGFloat = 20) -> some View {
+    /// A paper box: `Theme.surface` with a hairline border, 16 pt padding by default.
+    func card(padding: CGFloat = Spacing.m) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .paperBox()
+    }
+
+    /// The box's fill and hairline, for content that sets its own padding.
+    func paperBox(radius: CGFloat = Radius.card, fill: Color = Theme.surface, border: Color = Theme.border) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(fill, in: shape).overlay(shape.strokeBorder(border))
+    }
+
+    /// A hairline under a section of the page.
+    func ruledBelow() -> some View {
+        overlay(alignment: .bottom) { Hairline() }
     }
 }
 
@@ -49,9 +63,49 @@ private struct ScreenInset: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
-    /// 24 pt from 390 pt wide (iPhone 12 and later), 20 pt from 360 pt, 16 pt below.
+    /// 20 pt from 390 pt wide (iPhone 12 and later), 16 pt below.
     static func inset(forWidth width: CGFloat) -> CGFloat {
-        width >= 390 ? Spacing.l : width >= 360 ? 20 : Spacing.m
+        width >= 390 ? 20 : Spacing.m
+    }
+}
+
+/// The 1 pt line between sections and rows.
+struct Hairline: View {
+    var body: some View {
+        Rectangle().fill(Theme.divider).frame(height: 1).accessibilityHidden(true)
+    }
+}
+
+/// The dashed line under a day's header in the activity list.
+struct DashedLine: View {
+    var body: some View {
+        Line().stroke(Theme.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            .frame(height: 1)
+            .accessibilityHidden(true)
+    }
+
+    private struct Line: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { $0.move(to: CGPoint(x: 0, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
+        }
+    }
+}
+
+/// A thin bar on a track, clamped to 0...1. Decorative: say the figure in text beside it.
+struct ThinBar: View {
+    let fraction: Double
+    let color: Color
+    var height: CGFloat = 4
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule().fill(Theme.track)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(color).frame(width: proxy.size.width * min(max(fraction, 0), 1))
+                }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
     }
 }
 
@@ -74,7 +128,7 @@ struct ScreenHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        AdaptiveStack(verticalAlignment: .top, spacing: Spacing.s) {
+        AdaptiveStack(spacing: Spacing.s) {
             VStack(alignment: .leading, spacing: 4) {
                 if let eyebrow { Text(eyebrow).eyebrow() }
                 Text(title)
@@ -89,15 +143,36 @@ struct ScreenHeader<Trailing: View>: View {
             Spacer(minLength: 0)
             HStack(spacing: Spacing.xs) { trailing }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, Spacing.s)
+        .ruledBelow()
     }
 }
 
 // MARK: - Tag
 
-/// A small rounded label on a soft green fill ("November", ".csv"), or on amber for something
-/// to check ("2 to check").
+/// A small code-like label on a soft vermilion fill ("Manual", ".csv"), on amber for something
+/// to check ("2 to check"), or quiet ("All clear").
 struct Tag: View {
-    enum Tone { case accent, warning }
+    enum Tone {
+        case accent, warning, quiet
+
+        var text: Color {
+            switch self {
+            case .accent: Theme.accent
+            case .warning: Theme.warningText
+            case .quiet: Theme.secondaryText
+            }
+        }
+
+        var fill: Color {
+            switch self {
+            case .accent: Theme.accentTint
+            case .warning: Theme.warningFill
+            case .quiet: Theme.track
+            }
+        }
+    }
 
     let text: Text
     var tone: Tone = .accent
@@ -107,48 +182,34 @@ struct Tag: View {
 
     var body: some View {
         text
-            .font(.caption.weight(.medium))
-            .foregroundStyle(tone == .accent ? Theme.accent : Theme.warningText)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(tone == .accent ? Theme.accentTint : Theme.warningFill, in: Capsule())
+            .font(.codeTag)
+            .foregroundStyle(tone.text)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(tone.fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(tone == .warning ? Theme.warning.opacity(0.4) : Theme.border))
     }
 }
 
 // MARK: - Buttons
 
-/// The outline of a button: a capsule (default), or a rounded tile for big stacked actions
-/// such as the ledger's Scan / Photo / Manual.
-enum ButtonShapeKind {
-    case capsule
-    case tile
+/// The outline of every button.
+private let buttonShape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
 
-    var shape: AnyShape {
-        switch self {
-        case .capsule: AnyShape(Capsule())
-        case .tile: AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        }
-    }
-
-    var minHeight: CGFloat { self == .tile ? 68 : 54 }
-}
-
-/// Solid ink-green button for the main action of a screen (Scan, Save, a principal
-/// confirmation). At least 54 pt tall; the label wraps at large text sizes instead of being
-/// cut off. Disabled: grey fill with secondary text, which stays readable (dimming did not).
+/// Solid ink button for the main action of a screen (Save, a principal confirmation). At least
+/// 50 pt tall; the label wraps at large text sizes instead of being cut off. Disabled: a paper
+/// grey fill with secondary text, which stays readable (dimming did not).
 struct PrimaryButtonStyle: ButtonStyle {
     /// Stretch to the available width (sheet save bars) or hug the label (floating actions).
     var fullWidth = false
-    var shape: ButtonShapeKind = .capsule
 
     func makeBody(configuration: Configuration) -> some View {
-        Styled(configuration: configuration, fullWidth: fullWidth, kind: shape)
+        Styled(configuration: configuration, fullWidth: fullWidth)
     }
 
     private struct Styled: View {
         let configuration: Configuration
         let fullWidth: Bool
-        let kind: ButtonShapeKind
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
@@ -156,74 +217,156 @@ struct PrimaryButtonStyle: ButtonStyle {
                 .font(.button)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, kind == .tile ? 8 : 24)
+                .padding(.horizontal, 24)
                 .padding(.vertical, 12)
-                .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: kind.minHeight)
-                .foregroundStyle(isEnabled ? Theme.onAccent : Theme.secondaryText)
-                .background(isEnabled ? Theme.accent : Theme.divider, in: kind.shape)
-                // Pressed: a darker overlay on the fill only; the label stays fully opaque.
-                .overlay(kind.shape.fill(Color.black.opacity(configuration.isPressed ? 0.14 : 0)))
-                .contentShape(kind.shape)
+                .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 50)
+                .foregroundStyle(isEnabled ? Theme.onInk : Theme.secondaryText)
+                .background(isEnabled ? Theme.ink : Theme.track, in: buttonShape)
+                // Pressed: an overlay on the fill only; the label stays fully opaque.
+                .overlay(buttonShape.fill(Theme.stamp.opacity(configuration.isPressed ? 0.25 : 0)))
+                .contentShape(buttonShape)
         }
     }
 }
 
-/// Secondary actions (Photo, Manual, Export). Light: soft glass, a translucent green-grey fill
-/// over a material with a subtle green border. Dark, Reduce Transparency and Increased
-/// Contrast: an opaque fill. The label and icon are always fully opaque.
+/// Secondary actions (Export, Replace, Keep): paper with a hairline border.
 struct SecondaryButtonStyle: ButtonStyle {
     var fullWidth = false
-    var shape: ButtonShapeKind = .capsule
-    /// Debug gallery: show the opaque fallback without changing system settings.
-    var forceOpaque = false
 
     func makeBody(configuration: Configuration) -> some View {
-        Styled(configuration: configuration, fullWidth: fullWidth, kind: shape, forceOpaque: forceOpaque)
+        Styled(configuration: configuration, fullWidth: fullWidth)
     }
 
     private struct Styled: View {
         let configuration: Configuration
         let fullWidth: Bool
-        let kind: ButtonShapeKind
-        let forceOpaque: Bool
         @Environment(\.isEnabled) private var isEnabled
-        @Environment(\.colorScheme) private var colorScheme
-        @Environment(\.colorSchemeContrast) private var contrast
-        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-        /// Glass only in light mode with default settings.
-        private var isGlass: Bool {
-            !forceOpaque && colorScheme == .light && contrast == .standard && !reduceTransparency
-        }
 
         var body: some View {
             configuration.label
                 .font(.button)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, kind == .tile ? 8 : 20)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: kind.minHeight)
+                .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 48)
                 .foregroundStyle(isEnabled ? Theme.text : Theme.secondaryText)
-                .background { fill }
-                .overlay(kind.shape.stroke(Theme.secondaryBorder, lineWidth: contrast == .increased ? 1.5 : 1))
-                .overlay(kind.shape.fill(Color.black.opacity(configuration.isPressed ? 0.08 : 0)))
-                .contentShape(kind.shape)
-        }
-
-        @ViewBuilder private var fill: some View {
-            if isGlass {
-                kind.shape.fill(.ultraThinMaterial)
-                    .overlay(kind.shape.fill(Theme.secondaryFill))
-            } else {
-                kind.shape.fill(Theme.secondaryFillOpaque)
-            }
+                .paperBox(radius: Radius.control, fill: configuration.isPressed ? Theme.track : Theme.surface,
+                          border: Theme.borderStrong)
+                .contentShape(buttonShape)
         }
     }
 }
 
-/// Destructive actions keep their own meaning: vermilion text on no fill (Delete, Remove), or a
-/// solid vermilion button when `filled` (the confirm button of a delete panel). Never green.
+/// One way to add an expense: an icon with a small code in the corner, over its name. The main
+/// one (Scan) is the vermilion stamp, the others are paper. At the accessibility sizes a tile is
+/// a full-width row. The code is decoration, so VoiceOver skips it.
+struct ActionTileStyle: ButtonStyle {
+    var isStamp = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Styled(configuration: configuration, isStamp: isStamp)
+    }
+
+    private struct Styled: View {
+        let configuration: Configuration
+        let isStamp: Bool
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+            configuration.label
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity, alignment: .leading)
+                .foregroundStyle(!isEnabled ? Theme.secondaryText : isStamp ? Theme.onStamp : Theme.text)
+                .background(!isEnabled ? Theme.track : isStamp ? Theme.stamp : Theme.surface, in: shape)
+                .overlay(shape.strokeBorder(isStamp && isEnabled ? Color.clear : Theme.borderStrong))
+                .overlay(shape.fill(Color.black.opacity(configuration.isPressed ? 0.1 : 0)))
+                .contentShape(shape)
+        }
+    }
+}
+
+/// The inside of an action tile; see `ActionTileStyle`.
+struct ActionTileLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    /// "OCR", "LIB" or "KEY": the same in every language.
+    let code: String
+    @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
+
+    var body: some View {
+        if isAccessibilityTextSize {
+            HStack(spacing: Spacing.xs) { icon; name }
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(spacing: 4) {
+                    icon
+                    Spacer(minLength: 0)
+                    Text(verbatim: code).font(.codeTag).accessibilityHidden(true)
+                }
+                name.lineLimit(2).minimumScaleFactor(0.8)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: systemImage).font(.body.weight(.semibold)).accessibilityHidden(true)
+    }
+
+    private var name: some View { Text(title).font(.subheadline.weight(.semibold)) }
+}
+
+/// A round icon button with a hairline (masthead, page headers, previous and next). The circle is
+/// 34 pt, the tap area 44 pt.
+struct CircleButtonStyle: ButtonStyle {
+    /// Without the circle (the masthead's month arrows).
+    var isPlain = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Styled(configuration: configuration, isPlain: isPlain)
+    }
+
+    private struct Styled: View {
+        let configuration: Configuration
+        let isPlain: Bool
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .font(.footnote.weight(.semibold))
+                // The circle does not grow, so neither does the icon past it; a long press
+                // shows it large at the accessibility sizes.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityShowsLargeContentViewer()
+                .foregroundStyle(isEnabled ? Theme.text : Theme.pending)
+                .frame(minWidth: 34, minHeight: 34)
+                .background(configuration.isPressed ? Theme.track : Color.clear, in: Circle())
+                .overlay(Circle().strokeBorder(isPlain ? Color.clear : Theme.borderStrong))
+                .frame(minWidth: minimumTapTarget, minHeight: minimumTapTarget)
+                .contentShape(Rectangle())
+        }
+    }
+}
+
+/// Small choices under an amount ("+¥500", "¥200k").
+struct ChipButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.footnote.weight(.semibold).monospacedDigit())
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: minimumTapTarget)
+            .paperBox(radius: Radius.chip, fill: configuration.isPressed ? Theme.track : Theme.field)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Destructive actions keep their own meaning: red text on no fill (Delete, Remove), or a
+/// solid red button when `filled` (the confirm button of a delete panel). Never ink.
 struct DestructiveButtonStyle: ButtonStyle {
     var filled = false
     var fullWidth = true
@@ -235,11 +378,11 @@ struct DestructiveButtonStyle: ButtonStyle {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: filled ? 54 : 48)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: filled ? 50 : 48)
             .foregroundStyle(filled ? Theme.onDestructive : Theme.destructive)
-            .background(filled ? Theme.destructive : Color.clear, in: Capsule())
-            .overlay(Capsule().fill(Color.black.opacity(configuration.isPressed ? (filled ? 0.14 : 0.06) : 0)))
-            .contentShape(Capsule())
+            .background(filled ? Theme.destructive : Color.clear, in: buttonShape)
+            .overlay(buttonShape.fill(Color.black.opacity(configuration.isPressed ? (filled ? 0.14 : 0.06) : 0)))
+            .contentShape(buttonShape)
     }
 }
 
@@ -256,9 +399,6 @@ struct TextButtonStyle: ButtonStyle {
             .contentShape(Rectangle())
     }
 }
-
-/// Earlier name of `PrimaryButtonStyle` (the hugging pill); existing screens keep working.
-typealias PillButtonStyle = PrimaryButtonStyle
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }

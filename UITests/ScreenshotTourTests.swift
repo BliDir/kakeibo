@@ -51,7 +51,41 @@ final class ScreenshotTourTests: XCTestCase {
     @MainActor func testPeriodEnglishLargestStandardSize() { periodTour(language: "en", size: .XXXL) }
     @MainActor func testPeriodEnglishLargestAccessibilitySize() { periodTour(language: "en", size: .AX5) }
 
+    // The largest budget and an eight-digit month, one language per text size.
+    @MainActor func testLongAmountsEnglishDefaultSize() { longAmountsTour(language: "en", size: .default) }
+    @MainActor func testLongAmountsJapaneseLargestStandardSize() { longAmountsTour(language: "ja", size: .XXXL) }
+    @MainActor func testLongAmountsEnglishLargestAccessibilitySize() { longAmountsTour(language: "en", size: .AX5) }
+
     // MARK: Tour
+
+    /// Long yen amounts on the ledger (gauge, strip, rows), Summary, details and Edit.
+    @MainActor
+    private func longAmountsTour(language: String, size: TextSize) {
+        let name = "\(language)-\(size.rawValue)-60-long"
+        let app = launch(language: language, size: size, seed: true)
+        app.scrollUntilHittable(app.buttons["budget.cta.button"]).tap()
+        XCTAssertTrue(app.textFields["budget.amount"].waitForExistence(timeout: 3))
+        app.textFields["budget.amount"].typeText("999999999")
+        app.buttons["budget.save"].tap()
+        XCTAssertTrue(app.buttons["budget.edit"].waitForExistence(timeout: 5))
+        app.scrollUntilHittable(app.buttons["ledger.add"]).tap()
+        let amount = app.textFields["review.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 3))
+        amount.tap()
+        amount.typeText("88888888")
+        shot(app, "\(name)-1-manual")
+        app.buttons["review.save"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["banner"].firstMatch.waitForNonExistence(timeout: 10))
+        app.swipeDown(); app.swipeDown()
+        shot(app, "\(name)-2-ledger")
+        app.swipeUp()
+        shot(app, "\(name)-3-ledger-scrolled")
+        tab(app, 1)
+        shot(app, "\(name)-4-summary")
+        app.swipeUp()
+        shot(app, "\(name)-5-summary-scrolled")
+        app.terminate()
+    }
 
     /// Payday 25: ledger, budget, Summary and export. Then payday on the last day, whose period
     /// holds the made-up month (except on that day): insight card, analysis and budget review.
@@ -143,9 +177,7 @@ final class ScreenshotTourTests: XCTestCase {
         shot(app, "\(tag)-06-settings-scrolled")
 
         // Export sheet.
-        tab(app, 0)
-        app.swipeDown()
-        app.buttons["ledger.export"].tap()
+        app.openExport()
         if app.buttons["export.close"].waitForExistence(timeout: 3) {
             _ = app.buttons["export.choice.month"].waitForExistence(timeout: 3)
             shot(app, "\(tag)-07-export")
@@ -155,6 +187,8 @@ final class ScreenshotTourTests: XCTestCase {
             }
             app.buttons["export.close"].tap()
         }
+        tab(app, 0)
+        app.swipeDown()
 
         // Budget (v1.1): the sheet from the setup prompt, then last month's read-only budget.
         let setBudget = app.buttons["budget.cta.button"]
@@ -258,6 +292,11 @@ final class ScreenshotTourTests: XCTestCase {
             app.buttons["review.more"].tap()
             shot(app, "\(tag)-15b-scan-review-more")
         }
+        // Choosing the category answers the last field to check: "All clear".
+        app.swipeDown(); app.swipeDown()
+        app.scrollUntilHittable(app.buttons["category.groceries"]).tap()
+        app.swipeDown()
+        shot(app, "\(tag)-15c-scan-review-clear")
         app.buttons["review.cancel"].tap()
         if app.buttons["confirm.cancel"].waitForExistence(timeout: 2) {
             shot(app, "\(tag)-16-discard-confirm")
@@ -299,8 +338,7 @@ final class ScreenshotTourTests: XCTestCase {
         shot(app, "\(tag)-17-ledger-empty")
         tab(app, 1)
         shot(app, "\(tag)-17a-summary-empty")
-        tab(app, 0)
-        app.buttons["ledger.export"].tap()
+        app.openExport()
         if app.buttons["export.choice.month"].waitForExistence(timeout: 3) {
             shot(app, "\(tag)-17b-export-empty")
         }
@@ -308,8 +346,8 @@ final class ScreenshotTourTests: XCTestCase {
 
         // Export that cannot write its file (UI-05).
         app = launch(language: language, size: size, extra: ["KAKEIBO_FAIL_EXPORT": "1"])
-        XCTAssertTrue(app.buttons["ledger.export"].waitForExistence(timeout: 5))
-        app.buttons["ledger.export"].tap()
+        XCTAssertTrue(app.buttons["ledger.add"].waitForExistence(timeout: 5))
+        app.openExport()
         if app.buttons["export.retry"].waitForExistence(timeout: 3) {
             shot(app, "\(tag)-17c-export-failed")
         }
@@ -419,6 +457,8 @@ final class ScreenshotTourTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["KAKEIBO_IN_MEMORY_STORE"] = "1"
         app.launchEnvironment["KAKEIBO_NO_REFINER"] = "1"
+        // The simulator has no camera: show the Scan tile as on a real iPhone.
+        app.launchEnvironment["KAKEIBO_SCAN_TILE"] = "1"
         if ProcessInfo.processInfo.environment["KAKEIBO_TOUR_DARK"] == "1" {
             app.launchEnvironment["KAKEIBO_COLOR_SCHEME"] = "dark"
         }

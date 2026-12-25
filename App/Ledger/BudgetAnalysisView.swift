@@ -199,7 +199,7 @@ private struct AnalysisContent: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .paperBox(fill: Theme.accentTint)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("analysis.limited")
     }

@@ -114,7 +114,7 @@ struct ScanProgressView: View {
                         Text(session.source == .camera ? "scan.progress.eyebrow.camera" : "scan.progress.eyebrow.photo")
                             .eyebrow()
                         Text("scan.progress.title")
-                            .font(.title.weight(.bold))
+                            .font(.pageTitle)
                             .foregroundStyle(Theme.text)
                             .accessibilityAddTraits(.isHeader)
                         Text("scan.progress.subtitle")
@@ -131,7 +131,7 @@ struct ScanProgressView: View {
                             .frame(maxHeight: 260)
                             .padding(Spacing.s)
                             .frame(maxWidth: .infinity)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                            .paperBox()
                     }
 
                     VStack(alignment: .leading, spacing: 0) {

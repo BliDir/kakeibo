@@ -82,10 +82,10 @@ struct ExpenseDetailView: View {
 
     // MARK: Hero
 
-    /// Category badge, store (and its English name), the amount and the category.
+    /// The store (and its English name) over the amount, centered in a box.
     private var hero: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            CategoryBadge(category: expense.category, size: 52)
+        VStack(spacing: Spacing.xs) {
+            CategoryBadge(category: expense.category)
             Group {
                 if expense.storeName.isEmpty {
                     Text("ledger.noStore").foregroundStyle(Theme.secondaryText)
@@ -93,7 +93,7 @@ struct ExpenseDetailView: View {
                     Text(verbatim: expense.storeName).foregroundStyle(Theme.text)
                 }
             }
-            .font(.title2.weight(.bold))
+            .font(.headline)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("detail.store")
@@ -104,15 +104,19 @@ struct ExpenseDetailView: View {
                 .amountDisplay(size: 40)
                 .foregroundStyle(Theme.text)
                 .accessibilityIdentifier("detail.amount")
-            Tag(verbatim: expense.category.pairedLabel)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.xs)
+        .card()
     }
 
     // MARK: Facts
 
     private var facts: some View {
-        Card {
+        VStack(spacing: 0) {
+            FactRow(label: "review.category", value: expense.category.pairedLabel)
+            Divider().overlay(Theme.divider)
             FactRow(label: "review.payment", value: expense.payment.label)
             Divider().overlay(Theme.divider)
             FactRow(label: "detail.dateTime", value: dateTime)
@@ -135,6 +139,7 @@ struct ExpenseDetailView: View {
                 FactRow(label: "review.note", value: expense.note)
             }
         }
+        .ruledBelow()
     }
 
     /// "Thu, Nov 5 · 木 · 14:32", with the era date in Japanese ("令和8年11月5日").
@@ -233,7 +238,7 @@ private struct FactRow: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 10)
-        .frame(minHeight: minimumTapTarget)
+        .frame(maxWidth: .infinity, minHeight: minimumTapTarget, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

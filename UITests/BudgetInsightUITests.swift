@@ -33,6 +33,7 @@ final class BudgetInsightUITests: XCTestCase {
         scrollTo(drivers.firstMatch, in: app, down: false).tap()
         XCTAssertTrue(app.buttons["filtered.back"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["ledger.row"].firstMatch.exists)
+        app.closeAlertBanner()
         app.buttons["filtered.back"].tap()
         XCTAssertTrue(app.buttons["analysis.back"].waitForExistence(timeout: 3))
         app.buttons["analysis.back"].tap()

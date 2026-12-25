@@ -67,15 +67,25 @@ enum LedgerFormat {
     /// `title`, read by VoiceOver as "December period, 25 November to 24 December" /
     /// "12月分、11月25日から12月24日まで" for a pay period.
     static func titleText(_ month: LedgerMonth, _ periods: PeriodCalendar) -> Text {
-        let text = Text(verbatim: title(month, periods))
-        if periods.isCalendarMonth(month) { return text }
-        return text.accessibilityLabel(Text(verbatim: spokenPeriod(month, periods.range(for: month), weekdays: false)))
+        Text(verbatim: title(month, periods)).accessibilityLabel(spokenTitle(month, periods))
+    }
+
+    /// `title` as VoiceOver reads it.
+    static func spokenTitle(_ month: LedgerMonth, _ periods: PeriodCalendar) -> Text {
+        Text(verbatim: periods.isCalendarMonth(month)
+            ? monthTitle(month) : spokenPeriod(month, periods.range(for: month), weekdays: false))
     }
 
     /// "25 Nov – 24 Dec" or "11/25〜12/24". A date never breaks across lines.
     static func shortPeriodDates(_ range: PeriodRange) -> String {
+        shortDates(from: range.startDayKey, through: range.endDayKey)
+    }
+
+    /// "25 Dec – 27 Dec" or "12/25〜12/27"; one day shows once.
+    static func shortDates(from: String, through: String) -> String {
         let format = language == .ja ? "M/d" : "d'\u{00A0}'MMM"
-        return fixed(format, range.startDayKey) + (language == .ja ? "〜" : "\u{00A0}– ") + fixed(format, range.endDayKey)
+        if from == through { return fixed(format, from) }
+        return fixed(format, from) + (language == .ja ? "〜" : "\u{00A0}– ") + fixed(format, through)
     }
 
     /// "Wed 25 Nov – Thu 24 Dec" or "11/25(水)〜12/24(木)".

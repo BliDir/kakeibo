@@ -79,7 +79,7 @@ struct FixtureShareSheet: View {
                     Label { Text(verbatim: "Share fixture files") } icon: { Image(systemName: "square.and.arrow.up") }
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(PillButtonStyle())
+                .buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("fixture.share")
                 Spacer()
             }

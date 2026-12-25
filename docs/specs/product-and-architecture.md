@@ -35,6 +35,10 @@ Processing and data remain on device. Normal OS backups may contain app data. No
 
 Japanese and English UI, VoiceOver, Dynamic Type, and light/dark appearance are required. Preserve the original green K identity; dark surfaces need a high-contrast reversed logo rather than dark lettering.
 
+### Look
+
+[Quiet Paper](quiet-paper.md) (issue #114) sets the look of every screen and replaces the green [visual refresh](visual-refresh.md).
+
 ### Release index
 
 * v1.0: existing scan-to-ledger release plan above. Preserve as the release reference.

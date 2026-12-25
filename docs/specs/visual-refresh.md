@@ -1,5 +1,7 @@
 # Kakeibo Visual Refresh: Design & Implementation
 
+> **Colors, type, buttons and the ledger, Summary and Settings layouts below are replaced by [Quiet Paper](quiet-paper.md) (issue 114, December 2026).** The rest still applies.
+
 Moved from Linear on 2026-12-25. `DAI-…` numbers are old Linear IDs. The design board is in [`docs/design/visual-refresh-board/`](../design/visual-refresh-board/): open `screen-board.html` in a browser.
 
 Release organization update: this visual refresh ships in v1.1. Issues DAI-485–DAI-491 are now in Kakeibo iOS v1.1 under the Visual Refresh milestone.

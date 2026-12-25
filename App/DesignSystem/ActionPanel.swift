@@ -79,7 +79,7 @@ struct ActionPanel<Content: View, Actions: View>: View {
                 .accessibilityHidden(true)
             VStack(spacing: Spacing.xs) {
                 Text(title)
-                    .font(.title2.weight(.bold))
+                    .font(.sectionTitle)
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 Text(message)
@@ -144,7 +144,7 @@ struct EntrySummary: View {
         }
         .padding(Spacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .paperBox(radius: Radius.control)
         .accessibilityElement(children: .combine)
     }
 }

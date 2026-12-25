@@ -66,6 +66,7 @@ final class BudgetReviewUITests: XCTestCase {
         // Keep closes without saving.
         app.buttons["budgetReview.confirm"].tap()
         XCTAssertTrue(app.buttons["analysis.back"].waitForExistence(timeout: 3))
+        app.closeAlertBanner()
         app.buttons["analysis.back"].tap()
         XCTAssertTrue(waitForSuffix(element(app, "budget.value"), "60,000 yen"))
     }

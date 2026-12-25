@@ -85,7 +85,7 @@ struct BudgetSheet: View {
         VStack(alignment: .leading, spacing: 4) {
             LedgerFormat.titleText(form.month, periods).eyebrow()
             Text("budget.sheet.headline")
-                .font(.title.weight(.bold))
+                .font(.pageTitle)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -112,6 +112,9 @@ struct BudgetSheet: View {
             .padding(.bottom, 6)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(form.problem.map(isTypedProblem) == true ? Theme.destructive : Theme.accent).frame(height: 2)
+            }
+            QuickAmounts(amounts: [150_000, 200_000, 250_000, 300_000], mode: .set, idPrefix: "budget.preset") {
+                form.amountText = String($0)
             }
             if let message = problemMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -158,9 +161,10 @@ struct BudgetSheet: View {
                 HStack(spacing: Spacing.s) {
                     Image(systemName: "calendar.badge.clock")
                         .font(.body.weight(.medium))
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .foregroundStyle(Theme.accent)
                         .frame(width: 36, height: 36)
-                        .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                         .accessibilityHidden(true)
                     Text(isPayPeriod ? "budget.template.title.period" : "budget.template.title")
                         .font(.body.weight(.medium))
@@ -168,7 +172,7 @@ struct BudgetSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .tint(Theme.accent)
+            .tint(Theme.switchOn)
             .accessibilityIdentifier("budget.template")
             Group {
                 if isPayPeriod {
@@ -204,7 +208,7 @@ struct BudgetSheet: View {
 
     // MARK: Save and remove
 
-    /// Remove this month's budget (vermilion text), after a confirmation.
+    /// Remove this month's budget (red text), after a confirmation.
     private var removeButton: some View {
         Button { confirmRemove = true } label: {
             Text(isPayPeriod ? "budget.remove.period" : "budget.remove")
@@ -213,7 +217,7 @@ struct BudgetSheet: View {
         .accessibilityIdentifier("budget.remove")
     }
 
-    /// Save (solid green), then Remove for a month that has a budget (in the form instead at
+    /// Save (solid ink), then Remove for a month that has a budget (in the form instead at
     /// the accessibility sizes).
     private var saveBar: some View {
         VStack(spacing: 6) {

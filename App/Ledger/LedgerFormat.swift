@@ -52,6 +52,32 @@ enum LedgerFormat {
         language == .ja ? "\(month.month)月分" : monthName(month)
     }
 
+    /// A period's name: "November" / "11月" for a calendar month, "December" / "12月分" for a pay period.
+    static func name(_ month: LedgerMonth, _ periods: PeriodCalendar) -> String {
+        periods.isCalendarMonth(month) ? monthName(month) : periodName(month)
+    }
+
+    /// "November 2026" / "2026年11月" for a calendar month, "December · 25 Nov – 24 Dec" /
+    /// "12月分 · 11/25〜12/24" for a pay period.
+    static func title(_ month: LedgerMonth, _ periods: PeriodCalendar) -> String {
+        if periods.isCalendarMonth(month) { return monthTitle(month) }
+        return "\(periodName(month)) · \(shortPeriodDates(periods.range(for: month)))"
+    }
+
+    /// `title`, read by VoiceOver as "December period, 25 November to 24 December" /
+    /// "12月分、11月25日から12月24日まで" for a pay period.
+    static func titleText(_ month: LedgerMonth, _ periods: PeriodCalendar) -> Text {
+        let text = Text(verbatim: title(month, periods))
+        if periods.isCalendarMonth(month) { return text }
+        return text.accessibilityLabel(Text(verbatim: spokenPeriod(month, periods.range(for: month), weekdays: false)))
+    }
+
+    /// "25 Nov – 24 Dec" or "11/25〜12/24". A date never breaks across lines.
+    static func shortPeriodDates(_ range: PeriodRange) -> String {
+        let format = language == .ja ? "M/d" : "d'\u{00A0}'MMM"
+        return fixed(format, range.startDayKey) + (language == .ja ? "〜" : "\u{00A0}– ") + fixed(format, range.endDayKey)
+    }
+
     /// "Wed 25 Nov – Thu 24 Dec" or "11/25(水)〜12/24(木)".
     static func periodDates(_ range: PeriodRange) -> String {
         let format = language == .ja ? "M/d(EEEEE)" : "EEE d MMM"
@@ -60,13 +86,20 @@ enum LedgerFormat {
 
     /// "December period, Wednesday 25 November to Thursday 24 December" or
     /// "12月分、11月25日水曜日から12月24日木曜日まで", for VoiceOver.
-    static func spokenPeriod(_ month: LedgerMonth, _ range: PeriodRange) -> String {
+    /// The dates only, without weekdays, when `weekdays` is false.
+    static func spokenPeriod(_ month: LedgerMonth, _ range: PeriodRange, weekdays: Bool = true) -> String {
+        let dates = spokenDates(range, weekdays: weekdays)
+        return language == .ja ? "\(periodName(month))、\(dates)" : "\(periodName(month)) period, \(dates)"
+    }
+
+    /// "25 November to 24 December" / "11月25日から12月24日まで".
+    static func spokenDates(_ range: PeriodRange, weekdays: Bool = false) -> String {
         if language == .ja {
-            let format = "M月d日EEEE"
-            return "\(periodName(month))、\(fixed(format, range.startDayKey))から\(fixed(format, range.endDayKey))まで"
+            let format = weekdays ? "M月d日EEEE" : "M月d日"
+            return "\(fixed(format, range.startDayKey))から\(fixed(format, range.endDayKey))まで"
         }
-        let format = "EEEE d MMMM"
-        return "\(periodName(month)) period, \(fixed(format, range.startDayKey)) to \(fixed(format, range.endDayKey))"
+        let format = weekdays ? "EEEE d MMMM" : "d MMMM"
+        return "\(fixed(format, range.startDayKey)) to \(fixed(format, range.endDayKey))"
     }
 
     /// The day a month starts on: "1st", "25th", "Last day" or "1日", "25日", "月末".
@@ -114,6 +147,12 @@ enum LedgerFormat {
         formatter.dateFormat = "EEEEE"   // 土
         return formatter
     }()
+}
+
+extension EnvironmentValues {
+    /// Every period's dates, from `LedgerModel.periods`; set once in `ContentView`. Screens use
+    /// `isCalendarMonth(_:)` to choose between "this month" / 今月 and "this period" / 今期 (PD-06).
+    @Entry var periods: PeriodCalendar = .calendarMonths
 }
 
 extension PaymentMethod {

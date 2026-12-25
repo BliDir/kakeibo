@@ -14,6 +14,7 @@ struct BudgetAnalysisView: View {
     let onDriver: (InsightTarget) -> Void
 
     @State private var review: ReviewFormItem?
+    @Environment(\.periods) private var periods
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -34,7 +35,7 @@ struct BudgetAnalysisView: View {
                                         onDriver: onDriver, onReview: openReview)
                     } else {
                         // The month no longer has an insight (an expense was deleted, or a new day began).
-                        Text("analysis.none")
+                        Text(periods.isCalendarMonth(model.month) ? "analysis.none" : "analysis.none.period")
                             .font(.subheadline)
                             .foregroundStyle(Theme.text)
                             .fixedSize(horizontal: false, vertical: true)
@@ -73,6 +74,8 @@ private struct AnalysisContent: View {
     let onDriver: (InsightTarget) -> Void
     let onReview: () -> Void
 
+    @Environment(\.periods) private var periods
+    private var isPayPeriod: Bool { !periods.isCalendarMonth(summary.month) }
     private var insight: BudgetInsight { analysis.insight }
     private var summary: BudgetSummary { insight.summary }
     private var isClosed: Bool { insight.state == .closedMonthOverBudget }
@@ -87,7 +90,7 @@ private struct AnalysisContent: View {
             if let daily = analysis.dailyAmountYen { guidance(daily: daily) }
             method
             if isClosed {
-                Label("analysis.closed.note", systemImage: "lock")
+                Label(isPayPeriod ? "analysis.closed.note.period" : "analysis.closed.note", systemImage: "lock")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -110,10 +113,10 @@ private struct AnalysisContent: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(verbatim: LedgerFormat.monthTitle(summary.month)).eyebrow(uppercase: false)
+            LedgerFormat.titleText(summary.month, periods).eyebrow(uppercase: false)
             Group {
                 if isClosed {
-                    Text("analysis.headline.closed \(LedgerFormat.monthName(summary.month))")
+                    Text("analysis.headline.closed \(LedgerFormat.name(summary.month, periods))")
                 } else {
                     Text("analysis.headline.current")
                 }
@@ -130,7 +133,7 @@ private struct AnalysisContent: View {
     @ViewBuilder private var statusTag: some View {
         switch insight.state {
         case .onPaceToOverspend: Tag("analysis.status.onPace", tone: .warning)
-        case .closedMonthOverBudget: Tag("analysis.status.closed")
+        case .closedMonthOverBudget: Tag(isPayPeriod ? "analysis.status.closed.period" : "analysis.status.closed")
         default: Tag("analysis.status.over", tone: .warning)
         }
     }
@@ -168,7 +171,7 @@ private struct AnalysisContent: View {
     /// A labelled estimate, kept apart from the actual spend.
     private func projection(_ projected: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("analysis.projection.label").eyebrow(uppercase: false)
+            Text(isPayPeriod ? "analysis.projection.label.period" : "analysis.projection.label").eyebrow(uppercase: false)
             // The figure gets its own line: inside a sentence, Japanese line breaking split it
             // ("約123,3 / 33円") at the largest text sizes.
             Text("analysis.projection.lead")
@@ -190,7 +193,8 @@ private struct AnalysisContent: View {
     private var limitedHistory: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("analysis.limited.title").font(.headline).foregroundStyle(Theme.text)
-            Text("analysis.limited.message").font(.subheadline).foregroundStyle(Theme.text)
+            Text(isPayPeriod ? "analysis.limited.message.period" : "analysis.limited.message")
+                .font(.subheadline).foregroundStyle(Theme.text)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,7 +225,7 @@ private struct AnalysisContent: View {
                         if index > 0 { Divider().overlay(Theme.divider) }
                         Button { onDriver(driver.target) } label: {
                             DriverRow(driver: driver, overBudget: analysis.isOverBudget, closed: isClosed,
-                                      budgetYen: summary.budgetYen)
+                                      budgetYen: summary.budgetYen, isPayPeriod: isPayPeriod)
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("analysis.driver.hint"))
@@ -248,7 +252,8 @@ private struct AnalysisContent: View {
 
     private func guidance(daily: Int) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            Text("analysis.guidance.title").font(.headline).foregroundStyle(Theme.text)
+            Text(isPayPeriod ? "analysis.guidance.title.period" : "analysis.guidance.title")
+                .font(.headline).foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
             AdaptiveStack(verticalAlignment: .top, spacing: Spacing.m) {
                 metric("analysis.guidance.daily", daily, id: "analysis.daily")
@@ -312,15 +317,17 @@ private struct AnalysisContent: View {
     private var methodText: String {
         var parts: [String] = []
         if let comparison = insight.comparison, !comparison.baseline.isLimitedHistory {
-            let months = InsightWording.months(comparison.baseline.months)
+            let months = InsightWording.months(comparison.baseline.months, periods)
             parts.append(isClosed
-                ? String(localized: "analysis.method.closed \(months)")
+                ? isPayPeriod ? String(localized: "analysis.method.closed.period \(months)") : String(localized: "analysis.method.closed \(months)")
                 : String(localized: "analysis.method.current \(months) \(comparison.pace.elapsedDays) \(comparison.pace.daysInMonth)"))
         } else {
-            parts.append(String(localized: "analysis.method.limited"))
+            parts.append(String(localized: isPayPeriod ? "analysis.method.limited.period" : "analysis.method.limited"))
         }
         if !isClosed, insight.projectedYen == nil {
-            parts.append(String(localized: "analysis.method.projectionLater \(MonthPace.projectionStartDay)"))
+            parts.append(isPayPeriod
+                ? String(localized: "analysis.method.projectionLater.period \(MonthPace.projectionStartDay)")
+                : String(localized: "analysis.method.projectionLater \(MonthPace.projectionStartDay)"))
         }
         parts.append(String(localized: "analysis.method.common"))
         return parts.joined(separator: " ")
@@ -334,6 +341,7 @@ private struct DriverRow: View {
     let overBudget: Bool
     let closed: Bool
     let budgetYen: Int?
+    let isPayPeriod: Bool
 
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.s) {
@@ -343,7 +351,7 @@ private struct DriverRow: View {
                         Text(verbatim: InsightWording.name(driver.target))
                             .font(.bodyEmphasis)
                             .foregroundStyle(Theme.text)
-                        Text(verbatim: InsightWording.kind(driver.kind))
+                        Text(verbatim: InsightWording.kind(driver.kind, isPayPeriod: isPayPeriod))
                             .font(.caption)
                             .foregroundStyle(Theme.secondaryText)
                     }
@@ -352,10 +360,12 @@ private struct DriverRow: View {
                         .font(.amount)
                         .foregroundStyle(Theme.text)
                 }
-                Text(verbatim: InsightWording.description(driver, closed: closed, budgetYen: budgetYen))
+                Text(verbatim: InsightWording.description(driver, closed: closed, budgetYen: budgetYen,
+                                                                isPayPeriod: isPayPeriod))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
-                if let suggestion = InsightWording.suggestion(driver, overBudget: overBudget, closed: closed) {
+                if let suggestion = InsightWording.suggestion(driver, overBudget: overBudget, closed: closed,
+                                                              isPayPeriod: isPayPeriod) {
                     Label {
                         Text(verbatim: suggestion)
                     } icon: {
@@ -377,6 +387,6 @@ private struct DriverRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: InsightWording.spoken(driver, overBudget: overBudget, closed: closed,
-                                                                 budgetYen: budgetYen)))
+                                                                 budgetYen: budgetYen, isPayPeriod: isPayPeriod)))
     }
 }

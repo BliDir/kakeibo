@@ -28,10 +28,13 @@ struct LedgerView: View {
     @State private var budgetForm: BudgetFormItem?
     @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
 
+    /// The shown month is a pay period: "this period", not "this month" (PD-06).
+    private var isPayPeriod: Bool { !model.periods.isCalendarMonth(model.month) }
+
     /// BI-02's figures for the card, in the UI language; nil when there is no summary to reword.
     private var summaryFacts: InsightSummaryFacts? {
         guard summarizer != nil, let analysis = model.overspend else { return nil }
-        return InsightSummaryFacts(analysis, language: LedgerFormat.language)
+        return InsightSummaryFacts(analysis, language: LedgerFormat.language, isPayPeriod: isPayPeriod)
     }
 
     private func sentence(for facts: InsightSummaryFacts?) -> String? {
@@ -202,8 +205,10 @@ struct LedgerView: View {
                     .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("budget.cta.title").font(.headline).foregroundStyle(Theme.text)
-                    Text("budget.cta.message").font(.footnote).foregroundStyle(Theme.secondaryText)
+                    Text(isPayPeriod ? "budget.cta.title.period" : "budget.cta.title")
+                        .font(.headline).foregroundStyle(Theme.text)
+                    Text(isPayPeriod ? "budget.cta.message.period" : "budget.cta.message")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -233,7 +238,7 @@ struct LedgerView: View {
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Tag(verbatim: LedgerFormat.monthName(model.month))
+                Tag(verbatim: LedgerFormat.name(model.month, model.periods))
                     .accessibilityHidden(true)
             }
             ForEach(model.days, id: \.dayKey) { day in
@@ -255,7 +260,7 @@ struct LedgerView: View {
             Text("ledger.empty.title")
                 .font(.sectionTitle)
                 .foregroundStyle(Theme.text)
-            Text("ledger.empty.message")
+            Text(isPayPeriod ? "ledger.empty.message.period" : "ledger.empty.message")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
             Text("ledger.empty.footnote")
@@ -312,12 +317,15 @@ struct HeroAmount: View {
 }
 
 /// The month and its era in a soft pill, between previous and next buttons (no future months).
+/// A pay period shows its name and dates ("December · 25 Nov – 24 Dec").
 /// Shared by the ledger and the Summary tab, which show the same `LedgerModel` month.
 /// Identifiers: `<prefix>.month`, `<prefix>.previous`, `<prefix>.next`.
 struct MonthSwitcher: View {
     let model: LedgerModel
     let idPrefix: String
     @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
+
+    private var isPayPeriod: Bool { !model.periods.isCalendarMonth(model.month) }
 
     var body: some View {
         Group {
@@ -328,7 +336,13 @@ struct MonthSwitcher: View {
                     HStack { previousButton; Spacer(); nextButton }
                 }
             } else {
-                HStack(spacing: Spacing.s) { previousButton; Spacer(minLength: 0); monthTitle; Spacer(minLength: 0); nextButton }
+                HStack(spacing: 0) {
+                    previousButton
+                    Spacer(minLength: Spacing.xs)
+                    monthTitle
+                    Spacer(minLength: Spacing.xs)
+                    nextButton
+                }
             }
         }
     }
@@ -336,8 +350,9 @@ struct MonthSwitcher: View {
     /// "November 2026" over "令和8年11月 · Reiwa 8", in a soft pill.
     private var monthTitle: some View {
         VStack(spacing: 0) {
-            Text(verbatim: LedgerFormat.monthTitle(model.month))
-                .font(.headline)
+            LedgerFormat.titleText(model.month, model.periods)
+                // The dates make it longer: a size down keeps it on one line.
+                .font(isPayPeriod ? .subheadline.weight(.semibold) : .headline)
                 .foregroundStyle(Theme.text)
                 .accessibilityIdentifier("\(idPrefix).month")
             Text(verbatim: LedgerFormat.eraSubtitle(model.month))
@@ -346,7 +361,7 @@ struct MonthSwitcher: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, Spacing.m)
+        .padding(.horizontal, isPayPeriod ? Spacing.xs : Spacing.m)
         .padding(.vertical, 6)
         .frame(maxWidth: isAccessibilityTextSize ? .infinity : nil)
         .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).stroke(Theme.border))
@@ -355,14 +370,14 @@ struct MonthSwitcher: View {
     }
 
     private var previousButton: some View {
-        MonthButton(systemImage: "chevron.left", label: "ledger.month.previous", id: "\(idPrefix).previous") {
+        MonthButton(systemImage: "chevron.left", label: isPayPeriod ? "ledger.month.previous.period" : "ledger.month.previous", id: "\(idPrefix).previous") {
             model.showPrevious()
         }
     }
 
     private var nextButton: some View {
         // No future months: disabled on the current month.
-        MonthButton(systemImage: "chevron.right", label: "ledger.month.next", id: "\(idPrefix).next") {
+        MonthButton(systemImage: "chevron.right", label: isPayPeriod ? "ledger.month.next.period" : "ledger.month.next", id: "\(idPrefix).next") {
             model.showNext()
         }
         .disabled(!model.canShowNext)

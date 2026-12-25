@@ -82,7 +82,7 @@ All math stays in KakeiboCore and takes a period (start and end day) instead of 
 
 ## Screens and wording
 
-* Month switcher, period mode: "December · 25 Nov – 24 Dec" / 「12月分 · 11/25〜12/24」. Calendar mode is unchanged.
+* Month switcher, period mode: "December · 25 Nov – 24 Dec" / 「12月分 · 11/25〜12/24」. Calendar mode is unchanged. A period whose dates are exactly a calendar month, such as one from before the payday was set, keeps the calendar wording. The transition period before a change shows its dates.
 * Budget card, analysis, budget review and export say "this period" / 「今期」 in period mode, and "this month" / 「今月」 in calendar mode.
 * Settings › Preferences, **Month starts on** (月の開始日): days 1–31 and Last day (月末), the missing-date and weekend explanation, and a preview of the current and the next 2 periods with weekdays.
 * All strings in `Localizable.xcstrings` with `ja` and `en`. VoiceOver reads full dates ("25 November to 24 December"). Dynamic Type up to AX5.

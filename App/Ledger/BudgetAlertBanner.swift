@@ -59,7 +59,8 @@ struct BudgetAlertBannerView: View {
         }
     }
 
-    private var monthName: String { LedgerFormat.monthName(banner.month) }
+    @Environment(\.periods) private var periods
+    private var monthName: String { LedgerFormat.name(banner.month, periods) }
 
     private var title: Text {
         banner.threshold == .hundred

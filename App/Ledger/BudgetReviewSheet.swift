@@ -13,7 +13,9 @@ struct BudgetReviewSheet: View {
     @FocusState private var amountFocused: Bool
 
     private var review: BudgetReview { form.review }
-    private var monthName: String { LedgerFormat.monthName(form.month) }
+    @Environment(\.periods) private var periods
+    private var isPayPeriod: Bool { !periods.isCalendarMonth(form.month) }
+    private var monthName: String { LedgerFormat.name(form.month, periods) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,7 +69,7 @@ struct BudgetReviewSheet: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: LedgerFormat.monthTitle(form.month)).eyebrow()
+            LedgerFormat.titleText(form.month, periods).eyebrow()
             Group {
                 if form.isReadOnly {
                     Text("budgetReview.headline.closed \(monthName)")
@@ -88,7 +90,7 @@ struct BudgetReviewSheet: View {
             Tag(verbatim: InsightWording.recommendationTitle(review),
                 tone: form.hasSuggestion && !isKeep ? .warning : .accent)
                 .accessibilityIdentifier("budgetReview.recommendation")
-            Text(verbatim: InsightWording.recommendationReason(review))
+            Text(verbatim: InsightWording.recommendationReason(review, periods))
                 .font(.subheadline)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -101,7 +103,7 @@ struct BudgetReviewSheet: View {
                     amountRow("budgetReview.suggested", suggested, id: "budgetReview.suggestedAmount")
                 }
             }
-            if let basis = InsightWording.suggestedBasis(review) {
+            if let basis = InsightWording.suggestedBasis(review, periods) {
                 Text(verbatim: basis)
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
@@ -131,13 +133,17 @@ struct BudgetReviewSheet: View {
 
     // MARK: Amount
 
+    private var amountLabel: LocalizedStringKey {
+        isPayPeriod ? "budgetReview.amount.label.period" : "budgetReview.amount.label"
+    }
+
     private var amountCard: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("budgetReview.amount.label").eyebrow(uppercase: false)
+            Text(amountLabel).eyebrow(uppercase: false)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 let symbol = Yen.fieldSymbol(for: LedgerFormat.language)
                 if symbol.isPrefix { Text(verbatim: symbol.symbol).font(.amountHero).foregroundStyle(Theme.secondaryText) }
-                TextField(text: $form.amountText, prompt: Text(verbatim: "0")) { Text("budgetReview.amount.label") }
+                TextField(text: $form.amountText, prompt: Text(verbatim: "0")) { Text(amountLabel) }
                     .font(.amountHero)
                     .foregroundStyle(form.isAmountEditable ? Theme.text : Theme.secondaryText)
                     .keyboardType(.numberPad)
@@ -180,8 +186,8 @@ struct BudgetReviewSheet: View {
             VStack(spacing: 0) {
                 ForEach(Array(BudgetReview.Choice.allCases.enumerated()), id: \.offset) { index, choice in
                     if index > 0 { Divider().overlay(Theme.divider) }
-                    ReviewChoiceRow(title: InsightWording.choiceTitle(choice),
-                                    detail: InsightWording.choiceDetail(choice, review: review),
+                    ReviewChoiceRow(title: InsightWording.choiceTitle(choice, isPayPeriod: isPayPeriod),
+                                    detail: InsightWording.choiceDetail(choice, review: review, periods),
                                     selected: form.choice == choice,
                                     id: InsightWording.choiceID(choice)) { form.choice = choice }
                 }
@@ -218,12 +224,12 @@ struct BudgetReviewSheet: View {
                                    weekly, id: "budgetReview.preview.weekly")
                     }
                 }
-                Text("budgetReview.preview.note")
+                Text(isPayPeriod ? "budgetReview.preview.note.period" : "budgetReview.preview.note")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("budgetReview.preview.invalid")
+                Text(isPayPeriod ? "budgetReview.preview.invalid.period" : "budgetReview.preview.invalid")
                     .font(.subheadline)
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -327,45 +333,54 @@ extension InsightWording {
     }
 
     /// The one-line reason for the recommendation.
-    static func recommendationReason(_ review: BudgetReview) -> String {
+    static func recommendationReason(_ review: BudgetReview, _ periods: PeriodCalendar) -> String {
+        let isPayPeriod = !periods.isCalendarMonth(review.month)
         guard review.suggested.yen != nil else {
+            if isPayPeriod { return String(localized: "budgetReview.reason.limited.period \(BudgetReview.minimumBaselineMonths)") }
             return String(localized: "budgetReview.reason.limited \(BudgetReview.minimumBaselineMonths)")
         }
         switch review.recommendation {
         case .keep(.oneOffOverspend):
-            return String(localized: "budgetReview.reason.oneOff \(LedgerFormat.monthName(review.month))")
+            return String(localized: "budgetReview.reason.oneOff \(LedgerFormat.name(review.month, periods))")
         case .keep(.noChangeNeeded):
             return String(localized: "budgetReview.reason.noChange")
         case .raise(_, let category):
+            if isPayPeriod {
+                return String(localized: "budgetReview.reason.raise.period \(category.displayName(for: LedgerFormat.language)) \(BudgetReview.monthsChecked)")
+            }
             return String(localized: "budgetReview.reason.raise \(category.displayName(for: LedgerFormat.language)) \(BudgetReview.monthsChecked)")
         case .lower:
+            if isPayPeriod { return String(localized: "budgetReview.reason.lower.period \(BudgetReview.monthsChecked)") }
             return String(localized: "budgetReview.reason.lower \(BudgetReview.monthsChecked)")
         }
     }
 
     /// "Based on August, September and October, without large one-offs…", or nil without a suggestion.
-    static func suggestedBasis(_ review: BudgetReview) -> String? {
+    static func suggestedBasis(_ review: BudgetReview, _ periods: PeriodCalendar) -> String? {
         guard review.suggested.yen != nil, let baseline = review.analysis.insight.comparison?.baseline else { return nil }
-        return String(localized: "budgetReview.basis \(months(baseline.months)) \(LedgerFormat.yen(BudgetReview.roundingYen))")
+        return String(localized: "budgetReview.basis \(months(baseline.months, periods)) \(LedgerFormat.yen(BudgetReview.roundingYen))")
     }
 
-    static func choiceTitle(_ choice: BudgetReview.Choice) -> String {
+    static func choiceTitle(_ choice: BudgetReview.Choice, isPayPeriod: Bool) -> String {
         switch choice {
         case .keep: String(localized: "budgetReview.choice.keep")
-        case .thisMonthOnly: String(localized: "budgetReview.choice.month")
-        case .fromThisMonthOn: String(localized: "budgetReview.choice.future")
+        case .thisMonthOnly: String(localized: isPayPeriod ? "budgetReview.choice.month.period" : "budgetReview.choice.month")
+        case .fromThisMonthOn: String(localized: isPayPeriod ? "budgetReview.choice.future.period" : "budgetReview.choice.future")
         }
     }
 
-    static func choiceDetail(_ choice: BudgetReview.Choice, review: BudgetReview) -> String {
-        let month = LedgerFormat.monthName(review.month)
+    static func choiceDetail(_ choice: BudgetReview.Choice, review: BudgetReview,
+                             _ periods: PeriodCalendar) -> String {
+        let month = LedgerFormat.name(review.month, periods)
         switch choice {
         case .keep:
             return review.currentBudget.yen.map { String(localized: "budgetReview.choice.keep.detail \(LedgerFormat.yen($0))") } ?? ""
         case .thisMonthOnly:
-            return String(localized: "budgetReview.choice.month.detail \(month)")
+            return periods.isCalendarMonth(review.month)
+                ? String(localized: "budgetReview.choice.month.detail \(month)")
+                : String(localized: "budgetReview.choice.month.detail.period \(month)")
         case .fromThisMonthOn:
-            return String(localized: "budgetReview.choice.future.detail \(month) \(LedgerFormat.monthName(review.month.next))")
+            return String(localized: "budgetReview.choice.future.detail \(month) \(LedgerFormat.name(review.month.next, periods))")
         }
     }
 

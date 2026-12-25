@@ -133,6 +133,13 @@ public struct PeriodCalendar: Sendable, Hashable {
         PeriodRange(start: start(of: period), nextStart: start(of: period.next))
     }
 
+    /// True when `period` is exactly the calendar month it is named after. False for a pay period,
+    /// and for a month cut short or extended by a change of cycle.
+    public func isCalendarMonth(_ period: LedgerMonth) -> Bool {
+        let range = range(for: period)
+        return range.startDayKey == period.key + "-01" && range.endDayKey == period.lastDate.dayKey
+    }
+
     public func numberOfDays(in period: LedgerMonth) -> Int {
         range(for: period).numberOfDays
     }

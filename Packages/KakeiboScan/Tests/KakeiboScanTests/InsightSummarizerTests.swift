@@ -114,6 +114,16 @@ private final class FakeSentenceModel: InsightSentenceModel, @unchecked Sendable
 
     // MARK: Prompt
 
+    @Test func aPayPeriodPromptNeverSaysMonth() {
+        for language in [AppLanguage.en, .ja] {
+            let facts = InsightSummaryFacts(
+                language: language, situation: .onPace, budgetYen: 40_000, spentYen: 30_000, projectedYen: 50_000,
+                drivers: [.init(kind: .newSpending, name: "ニトリ", yen: 20_000)], isPayPeriod: true)
+            #expect(!InsightPrompt.prompt(for: facts).contains("month"))
+            #expect(InsightPrompt.request(for: facts).instructions.contains(language == .ja ? "今期" : "this period"))
+        }
+    }
+
     @Test func promptHoldsOnlyTheFacts() {
         let prompt = InsightPrompt.prompt(for: Self.facts())
         #expect(prompt == """

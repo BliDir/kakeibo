@@ -13,6 +13,9 @@ struct BudgetProgressView: View {
     /// Opens the budget alert settings (current month only).
     var onAlertSettings: (() -> Void)?
 
+    @Environment(\.periods) private var periods
+    private var isPayPeriod: Bool { !periods.isCalendarMonth(summary.month) }
+
     var body: some View {
         if let budgetYen = summary.budgetYen, let spent = summary.spentYen, let remaining = summary.remainingYen {
             VStack(alignment: .leading, spacing: Spacing.m) {
@@ -47,7 +50,7 @@ struct BudgetProgressView: View {
 
     private var header: some View {
         AdaptiveStack(spacing: Spacing.xs) {
-            Text("budget.card.title")
+            Text(isPayPeriod ? "budget.card.title.period" : "budget.card.title")
                 .font(.sectionTitle)
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
@@ -57,7 +60,7 @@ struct BudgetProgressView: View {
                     .buttonStyle(TextButtonStyle())
                     .accessibilityIdentifier("budget.edit")
             } else {
-                Label("budget.closed", systemImage: "lock")
+                Label(isPayPeriod ? "budget.closed.period" : "budget.closed", systemImage: "lock")
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -72,7 +75,8 @@ struct BudgetProgressView: View {
     private func remainingHero(_ remaining: Int) -> some View {
         let over = remaining < 0
         return VStack(alignment: .leading, spacing: 2) {
-            Text(over ? "budget.over" : isCurrentMonth ? "budget.left" : "budget.saved").eyebrow(uppercase: false)
+            Text(over ? "budget.over" : !isCurrentMonth ? "budget.saved" : isPayPeriod ? "budget.left.period" : "budget.left")
+                .eyebrow(uppercase: false)
             YenText(over ? -remaining : remaining)
                 .font(.system(.largeTitle, weight: .semibold).monospacedDigit())
                 .foregroundStyle(over ? Theme.destructive : Theme.text)
@@ -86,7 +90,8 @@ struct BudgetProgressView: View {
 
     /// "¥5,198 spent of ¥200,000"; the budget comes last, so VoiceOver ends on it.
     private func spentLine(spent: Int, budgetYen: Int) -> some View {
-        HStack(spacing: 4) {
+        // Stacked at the accessibility sizes: side by side, the budget broke inside its digits.
+        AdaptiveStack(spacing: 4) {
             Text("budget.spentOf \(LedgerFormat.yen(spent))")
             YenText(budgetYen).foregroundStyle(Theme.text)
         }
@@ -160,6 +165,8 @@ private struct WeeklyAllowanceBox: View {
     let month: LedgerMonth
     let overBudget: Bool
 
+    @Environment(\.periods) private var periods
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("budget.week.title").eyebrow(uppercase: false)
@@ -195,7 +202,15 @@ private struct WeeklyAllowanceBox: View {
     }
 
     private var explanation: Text {
-        let monthName = LedgerFormat.monthName(month)
+        let monthName = LedgerFormat.name(month, periods)
+        if !periods.isCalendarMonth(month) {
+            if overBudget {
+                let next = LedgerFormat.shortDay(periods.range(for: month.next).startDayKey)
+                return Text("budget.week.usedUp.period \(monthName) \(next)")
+            }
+            if week.daysLeftInMonth == 1 { return Text("budget.week.lastDay.period") }
+            return Text("budget.week.explain.period \(week.daysLeftInMonth)")
+        }
         if overBudget {
             return Text("budget.week.usedUp \(monthName) \(LedgerFormat.shortDay(month.next.key + "-01"))")
         }

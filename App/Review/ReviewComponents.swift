@@ -333,16 +333,21 @@ struct ConfirmPanel<Content: View>: View {
     let confirmTitle: LocalizedStringKey
     var keepTitle: LocalizedStringKey = "confirm.keepEditing"
     var keepFirst = false
+    /// The confirmation loses nothing (a changed setting): green, not vermilion.
+    var isPrincipal = false
     let onConfirm: () -> Void
     let onCancel: () -> Void
     @ViewBuilder var content: Content
 
     var body: some View {
-        ActionPanel(systemImage: systemImage, tone: keepFirst ? .warning : .destructive,
+        ActionPanel(systemImage: systemImage, tone: isPrincipal ? .accent : keepFirst ? .warning : .destructive,
                     title: title, message: message, onDismiss: onCancel) {
             content
         } actions: {
-            if keepFirst {
+            if isPrincipal {
+                confirmButton.buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                keepButton.buttonStyle(SecondaryButtonStyle(fullWidth: true))
+            } else if keepFirst {
                 keepButton.buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 confirmButton.buttonStyle(DestructiveButtonStyle())
             } else {
@@ -374,13 +379,48 @@ extension ConfirmPanel where Content == EmptyView {
     }
 }
 
+/// What could not be stored, and the words for it.
+enum FailureKind {
+    case save, delete
+    /// "Month starts on" in Settings (PD-05).
+    case payCycle
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .save, .payCycle: "failure.save.title"
+        case .delete: "failure.delete.title"
+        }
+    }
+
+    var message: LocalizedStringKey {
+        switch self {
+        case .save: "failure.save.message"
+        case .delete: "failure.delete.message"
+        case .payCycle: "payCycle.failed.message"
+        }
+    }
+
+    var retry: LocalizedStringKey {
+        switch self {
+        case .save, .payCycle: "failure.save.retry"
+        case .delete: "failure.delete.retry"
+        }
+    }
+
+    var back: LocalizedStringKey {
+        switch self {
+        case .save: "failure.save.back"
+        case .delete: "failure.delete.back"
+        case .payCycle: "payCycle.failed.back"
+        }
+    }
+}
+
 /// "Not saved yet": a save (or delete) failed. Nothing was lost: the form is still there behind
 /// the panel, so the user can try again at once or go back and change something.
-struct FailurePanel: View {
-    enum Kind { case save, delete }
-
-    let kind: Kind
-    let summary: EntrySummary
+struct FailurePanel<Summary: View>: View {
+    let kind: FailureKind
+    let summary: Summary
     let onRetry: () -> Void
     let onBack: () -> Void
 
@@ -388,19 +428,19 @@ struct FailurePanel: View {
         ActionPanel(
             systemImage: "exclamationmark.icloud",
             tone: .destructive,
-            title: kind == .save ? "failure.save.title" : "failure.delete.title",
-            message: kind == .save ? "failure.save.message" : "failure.delete.message",
+            title: kind.title,
+            message: kind.message,
             onDismiss: onBack
         ) {
             summary
         } actions: {
             Button(action: onRetry) {
-                Text(kind == .save ? "failure.save.retry" : "failure.delete.retry")
+                Text(kind.retry)
             }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true))
             .accessibilityIdentifier("failure.retry")
             Button(action: onBack) {
-                Text(kind == .save ? "failure.save.back" : "failure.delete.back")
+                Text(kind.back)
             }
             .buttonStyle(SecondaryButtonStyle(fullWidth: true))
             .accessibilityIdentifier("failure.back")

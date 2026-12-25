@@ -187,7 +187,7 @@ struct ExpenseDetailView: View {
                 EntrySummary.saved(expense)
             }
         case .deleteFailed:
-            FailurePanel(kind: .delete, summary: .saved(expense), onRetry: delete, onBack: { panel = nil })
+            FailurePanel(kind: .delete, summary: EntrySummary.saved(expense), onRetry: delete, onBack: { panel = nil })
         case nil:
             EmptyView()
         }

@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var tab: AppTab = .ledger
     @Environment(\.scenePhase) private var scenePhase
     @State private var settingsModel: SettingsModel
+    @State private var payCycle: PayCycleForm
     /// A saved expense to show once the current full-screen cover has gone
     /// (the duplicate warning's "View saved entry"). Two covers cannot be presented at the same time.
     @State private var openAfterDismiss: Expense?
@@ -29,6 +30,7 @@ struct ContentView: View {
         self.services = services
         _session = State(initialValue: ScanSession(pipeline: services.pipeline))
         _ledger = State(initialValue: LedgerModel(repository: services.repository, budgets: services.budgets))
+        _payCycle = State(initialValue: PayCycleForm(repository: services.payCycles))
         _settingsModel = State(initialValue: SettingsModel(
             settings: services.settings, photoStore: services.photoStore, info: Bundle.main.infoDictionary ?? [:]
         ))
@@ -45,11 +47,13 @@ struct ContentView: View {
             }
             .accessibilityIdentifier("tab.summary")
             Tab("tab.settings", systemImage: "gearshape", value: AppTab.settings) {
-                SettingsView(model: settingsModel, notifier: services.notifier)
+                SettingsView(model: settingsModel, notifier: services.notifier, payCycle: payCycle)
             }
             .accessibilityIdentifier("tab.settings")
         }
         .tint(Theme.accent)
+        // Over the tab bar, so nothing under the panel can be tapped.
+        .overlay { PayCyclePanel(form: payCycle).animation(.default, value: payCycle.panel) }
         #if DEBUG
         .sheet(isPresented: $showTokens) { DesignTokensView() }
         #endif
@@ -94,6 +98,7 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             ledger.refreshForCurrentDate()
+            payCycle.refresh()
             // Re-check this month's alerts: retries an unconfirmed one, drops ones for an ended month.
             services.alerts.reconcile()
             // Notification permission can change in iOS Settings while the app is away.
@@ -112,6 +117,7 @@ struct ContentView: View {
                 try? await Task.sleep(for: .seconds(max(wait, 1)))
                 guard !Task.isCancelled else { return }
                 ledger.refreshForCurrentDate()
+                payCycle.refresh()
                 services.alerts.reconcile()
             }
         }

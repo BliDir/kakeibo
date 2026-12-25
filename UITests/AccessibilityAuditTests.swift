@@ -53,6 +53,28 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// "Month starts on" (PD-05): an unsaved choice with its preview.
+    @MainActor func testSettingsPayCycle() throws {
+        try auditInBothModes("settings, pay cycle") { app in
+            choosePayday(app)
+        }
+    }
+
+    @MainActor func testPayCycleConfirmation() throws {
+        try auditInBothModes("pay cycle confirmation", seed: true) { app in
+            choosePayday(app)
+            app.scrollUntilHittable(app.buttons["payCycle.save"]).tap()
+            XCTAssertTrue(app.buttons["confirm.action"].waitForExistence(timeout: 3))
+        }
+    }
+
+    @MainActor private func choosePayday(_ app: XCUIApplication) {
+        app.tabBars.buttons.element(boundBy: 2).tap()
+        XCTAssertTrue(app.buttons["payCycle.day"].waitForExistence(timeout: 5))
+        app.choosePayday("2nd")
+        app.scrollUntilHittable(app.buttons["payCycle.save"])
+    }
+
     /// Budget alerts turned on while iOS has notifications off: the warning and the Settings link.
     @MainActor func testSettingsAlertsDenied() throws {
         try auditInBothModes("settings, alerts denied", notifications: "denied") { app in

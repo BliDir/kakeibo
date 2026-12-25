@@ -22,6 +22,38 @@ extension ModelContext {
     }
 }
 
+/// One period and its dates.
+public struct PayPeriod: Sendable, Hashable, Identifiable {
+    /// The period's name.
+    public let month: LedgerMonth
+    public let range: PeriodRange
+
+    public var id: LedgerMonth { month }
+
+    init(_ month: LedgerMonth, in calendar: PeriodCalendar) {
+        self.month = month
+        range = calendar.range(for: month)
+    }
+}
+
+/// What saving a pay cycle would do, for the confirmation before it (PD-05).
+public struct PayCyclePlan: Sendable, Hashable {
+    /// Where the current budget goes.
+    public enum Budget: Sendable, Hashable {
+        /// Not set, or removed by the user.
+        case none
+        /// The new current period has another name, and the current budget moves there.
+        case moves(yen: Int)
+        /// The new current period keeps the budget it has, or starts with the future-month amount.
+        case applies(yen: Int)
+    }
+
+    public let cycle: PayCycle
+    /// The period containing today after the change.
+    public let currentPeriod: PayPeriod
+    public let budget: Budget
+}
+
 /// Reads and saves the pay cycle ("Month starts on", Payday Periods PD-04).
 ///
 /// Saving follows "Changing the setting" in `docs/specs/payday-periods.md`. P is the current
@@ -56,8 +88,39 @@ public final class PayCycleRepository {
         try context.periodCalendar()
     }
 
+    /// What `save(_:now:)` would do now. Stores nothing.
+    public func plan(_ cycle: PayCycle, now: Date) throws -> PayCyclePlan {
+        let old = try periods()
+        let new = old.applying(cycle, on: now).calendar
+        let previous = old.period(containing: now), current = new.period(containing: now)
+        let carried = carriedBudget(from: previous, to: current,
+                                    rows: try context.fetch(FetchDescriptor<BudgetMonth>()),
+                                    template: try context.fetch(FetchDescriptor<BudgetTemplate>()).first)
+        let budget: PayCyclePlan.Budget = switch (carried?.yen, carried?.period == current) {
+        case (nil, _): .none
+        case (let yen?, true): .applies(yen: yen)
+        case (let yen?, false): .moves(yen: yen)
+        }
+        return PayCyclePlan(cycle: cycle, currentPeriod: PayPeriod(current, in: new), budget: budget)
+    }
+
+    /// The budget the new current period gets: the one of `previous` (its row, where nil yen means
+    /// removed, or the template if due), else `current`'s own. Nil when neither has one.
+    /// `period` is the one it comes from.
+    private func carriedBudget(
+        from previous: LedgerMonth, to current: LedgerMonth, rows: [BudgetMonth], template: BudgetTemplate?
+    ) -> (yen: Int?, fromTemplate: Bool, period: LedgerMonth)? {
+        for period in [previous, current] {
+            if let row = rows.first(where: { $0.monthKey == period.key }) {
+                return (row.budgetYen, row.appliedFromTemplate, period)
+            }
+            if let template, template.startMonthKey <= period.key { return (template.amountYen, true, period) }
+        }
+        return nil
+    }
+
     /// Saves `cycle` from the period containing `now`. Choosing the cycle already in force
-    /// stores nothing. For a preview without saving, use `periods().applying(_:on:)`.
+    /// stores nothing. `plan(_:now:)` tells what it will do.
     /// - Returns: the period calendar now in force.
     @discardableResult
     public func save(_ cycle: PayCycle, now: Date) throws -> PeriodCalendar {
@@ -79,13 +142,7 @@ public final class PayCycleRepository {
         let pendingRaw = BudgetAlertIntentState.pending.rawValue
         let pending = try context.fetch(FetchDescriptor<BudgetAlertIntent>(predicate: #Predicate { $0.stateRaw == pendingRaw }))
 
-        /// A period's budget: its row (nil yen: removed), or the template if due; nil for neither.
-        func budget(of period: LedgerMonth, row: BudgetMonth?) -> (yen: Int?, fromTemplate: Bool)? {
-            if let row { return (row.budgetYen, row.appliedFromTemplate) }
-            guard let template, template.startMonthKey <= period.key else { return nil }
-            return (template.amountYen, true)
-        }
-        let budget = budget(of: previous, row: previousRow) ?? budget(of: current, row: currentRow)
+        let budget = carriedBudget(from: previous, to: current, rows: budgetRows, template: template)
 
         var reached: Set<BudgetThreshold> = []
         if let yen = budget?.yen,

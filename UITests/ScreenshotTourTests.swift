@@ -39,7 +39,39 @@ final class ScreenshotTourTests: XCTestCase {
     @MainActor func testEnglishLargestStandardSize() { tour(language: "en", size: .XXXL) }
     @MainActor func testEnglishLargestAccessibilitySize() { tour(language: "en", size: .AX5) }
 
+    // "Month starts on" only (PD-05), so it can be checked without the whole tour.
+    @MainActor func testPayCycleJapanese() { payCycleTour(language: "ja") }
+    @MainActor func testPayCycleEnglish() { payCycleTour(language: "en") }
+
     // MARK: Tour
+
+    /// Settings' pay cycle card, its confirmation and a failed save, at every text size.
+    @MainActor
+    private func payCycleTour(language: String) {
+        for size in [TextSize.default, .XXXL, .AX5] {
+            let name = "\(language)-\(size.rawValue)-40-payCycle"
+            let app = launch(language: language, size: size, seed: true,
+                             extra: ["KAKEIBO_PAYDAY": "25", "KAKEIBO_FAIL_PAY_CYCLE_SAVES": "1"])
+            tab(app, 2)
+            let menu = app.buttons["payCycle.day"]
+            XCTAssertTrue(menu.waitForExistence(timeout: 5))
+            app.scrollUntilHittable(menu)
+            shot(app, "\(name)-card")
+            app.choosePayday(language == "ja" ? "20日" : "20th")
+            shot(app, "\(name)-unsaved")
+            app.scrollUntilHittable(app.buttons["payCycle.save"])
+            shot(app, "\(name)-unsaved-scrolled")
+            app.buttons["payCycle.save"].tap()
+            if app.buttons["confirm.action"].waitForExistence(timeout: 3) {
+                shot(app, "\(name)-confirm")
+                app.scrollUntilHittable(app.buttons["confirm.action"])
+                shot(app, "\(name)-confirm-scrolled")
+                app.buttons["confirm.action"].tap()
+            }
+            if app.buttons["failure.retry"].waitForExistence(timeout: 3) { shot(app, "\(name)-failed") }
+            app.terminate()
+        }
+    }
 
     @MainActor
     private func tour(language: String, size: TextSize) {

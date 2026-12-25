@@ -9,6 +9,8 @@ import Foundation
 // - Weekly guidance only for the current Tokyo month:
 //   floor(max(R, 0) × W / D), D = days from today to month end, W = days from today to
 //   min(Sunday, month end), both inclusive of today. Weeks run Monday–Sunday.
+// - With a payday cycle (PD-03), "month" is the pay period `PeriodCalendar` gives; the default
+//   is calendar months.
 // All arithmetic is whole-yen Int and overflow-checked; nothing here traps.
 
 extension Calendar {
@@ -161,13 +163,15 @@ public struct BudgetSummary: Sendable, Equatable {
     ///   - items: the month's saved expenses (the same ones the ledger lists for it).
     ///   - now: the current moment; injected for tests.
     ///   - calendar: injected for tests; defaults to Gregorian Asia/Tokyo.
+    ///   - periods: which days each month covers; defaults to calendar months.
     public init(month: LedgerMonth, budget: MonthlyBudget, items: [some LedgerItem],
-                now: Date, calendar: Calendar = .kakeibo) {
-        self.init(month: month, budget: budget, spentYen: MonthSpend.total(items), now: now, calendar: calendar)
+                now: Date, calendar: Calendar = .kakeibo, periods: PeriodCalendar = .calendarMonths) {
+        self.init(month: month, budget: budget, spentYen: MonthSpend.total(items), now: now, calendar: calendar,
+                  periods: periods)
     }
 
     public init(month: LedgerMonth, budget: MonthlyBudget, spentYen: Int?,
-                now: Date, calendar: Calendar = .kakeibo) {
+                now: Date, calendar: Calendar = .kakeibo, periods: PeriodCalendar = .calendarMonths) {
         self.month = month
         self.spentYen = spentYen
         self.budgetYen = budget.yen
@@ -206,7 +210,8 @@ public struct BudgetSummary: Sendable, Equatable {
             }
             status = .active
             remainingYen = r
-            weeklyAllowance = WeeklyAllowance(month: month, remainingYen: r, now: now, calendar: calendar)
+            weeklyAllowance = WeeklyAllowance(month: month, remainingYen: r, now: now, calendar: calendar,
+                                              periods: periods)
         }
     }
 
@@ -248,25 +253,23 @@ public struct BudgetSummary: Sendable, Equatable {
 public struct WeeklyAllowance: Sendable, Equatable {
     /// floor(max(R, 0) × W / D), whole yen.
     public let yen: Int
-    /// D: days from today through the last day of the month, today included.
+    /// D: days from today through the last day of the month (or pay period), today included.
     public let daysLeftInMonth: Int
     /// W: days from today through Sunday or the month's last day, whichever is first, today included.
     public let daysLeftInWeek: Int
     /// Today, `yyyy-MM-dd` in Tokyo: the first day the suggestion covers.
     public let fromDayKey: String
-    /// The last day it covers: Sunday, or the month's last day.
+    /// The last day it covers: Sunday, or the last day of the month (or pay period).
     public let throughDayKey: String
 
     /// Nil unless `now` falls in `month` (Tokyo): past and future months have no live allowance.
-    public init?(month: LedgerMonth, remainingYen: Int, now: Date, calendar: Calendar = .kakeibo) {
-        let today = calendar.dateComponents([.year, .month, .day, .weekday], from: now)
-        guard let year = today.year, let monthNumber = today.month, let day = today.day,
-              let weekday = today.weekday,
-              year == month.year, monthNumber == month.month,
-              let monthDays = calendar.range(of: .day, in: .month, for: now)?.count
-        else { return nil }
+    public init?(month: LedgerMonth, remainingYen: Int, now: Date, calendar: Calendar = .kakeibo,
+                 periods: PeriodCalendar = .calendarMonths) {
+        let today = YMD(now, calendar: calendar)
+        guard periods.period(containing: today) == month else { return nil }
+        let weekday = calendar.component(.weekday, from: now)
 
-        let d = monthDays - day + 1
+        let d = periods.numberOfDays(in: month) - periods.dayNumber(of: today, in: month) + 1
         // Gregorian weekday: 1 Sunday ... 7 Saturday. Days through Sunday, today included:
         // Monday 7, Tuesday 6, ... Saturday 2, Sunday 1.
         let throughSunday = (8 - weekday) % 7 + 1
@@ -275,8 +278,9 @@ public struct WeeklyAllowance: Sendable, Equatable {
         daysLeftInMonth = d
         daysLeftInWeek = w
         yen = Self.share(of: max(remainingYen, 0), days: w, of: d)
-        fromDayKey = String(format: "%04d-%02d-%02d", year, monthNumber, day)
-        throughDayKey = String(format: "%04d-%02d-%02d", year, monthNumber, day + w - 1)
+        fromDayKey = today.dayKey
+        // The week can cross a month's end inside a pay period.
+        throughDayKey = (1..<w).reduce(today) { day, _ in day.addingOneDay }.dayKey
     }
 
     /// floor(amount × w / d) for amount ≥ 0 and 1 ≤ w ≤ d, without overflow:

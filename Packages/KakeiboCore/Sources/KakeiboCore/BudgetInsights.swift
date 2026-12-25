@@ -13,6 +13,9 @@ import Foundation
 // - Insight state, with B-01 spend semantics (S = `MonthSpend.total`, refunds included):
 //   current month over budget (S > B); on pace to overspend (S ≥ 80% of B, or projection > B,
 //   and S ≤ B); closed month over budget (final S > B); otherwise none.
+// - With a payday cycle (PD-03) every "month" here is a pay period from `PeriodCalendar`: elapsed
+//   days and day 5 count from its first day, "days in month" is its length, and baseline periods
+//   whose length differs from the analysed one by more than 7 days are left out.
 // All amounts are whole yen, rounded down, and overflow-checked; dates are Tokyo dayKeys and
 // `Calendar.kakeibo`. Nothing here reads the clock or traps.
 
@@ -25,10 +28,11 @@ public protocol InsightItem: LedgerItem {
 
 // MARK: - Pace
 
-/// How much of a month the comparison covers.
+/// How much of a month (or pay period) the comparison covers.
 public struct MonthPace: Sendable, Equatable {
     /// Days of the month that have started, today included (all of them for a closed month).
     public let elapsedDays: Int
+    /// The length of the month or pay period.
     public let daysInMonth: Int
 
     /// Before `projectionStartDay` the month-end projection is too noisy to show.
@@ -36,14 +40,15 @@ public struct MonthPace: Sendable, Equatable {
 
     /// The pace of `month` at `now`: partial for the current month, full for a closed month,
     /// nil for a future month.
-    public init?(month: LedgerMonth, now: Date, calendar: Calendar = .kakeibo) {
-        guard let first = calendar.date(from: DateComponents(year: month.year, month: month.month, day: 1, hour: 12)),
-              let days = calendar.range(of: .day, in: .month, for: first)?.count else { return nil }
-        let current = LedgerMonth(containing: now)
+    public init?(month: LedgerMonth, now: Date, calendar: Calendar = .kakeibo,
+                 periods: PeriodCalendar = .calendarMonths) {
+        let days = periods.numberOfDays(in: month)
+        let today = YMD(now, calendar: calendar)
+        let current = periods.period(containing: today)
         if month < current {
             self.init(elapsedDays: days, daysInMonth: days)
         } else if month == current {
-            self.init(elapsedDays: calendar.component(.day, from: now), daysInMonth: days)
+            self.init(elapsedDays: periods.dayNumber(of: today, in: month), daysInMonth: days)
         } else {
             return nil
         }
@@ -74,6 +79,9 @@ public struct SpendingBaseline: Sendable, Equatable {
     public let stores: [String: Totals]
 
     public static let maximumMonths = 3
+    /// A period whose length differs from the analysed one by more than this is not comparable
+    /// (a transition after a payday change). Calendar months differ by at most 3 days.
+    public static let maximumLengthDifference = 7
 
     public struct Totals: Sendable, Equatable {
         /// Sum over the baseline months, refunds included.
@@ -93,14 +101,20 @@ public struct SpendingBaseline: Sendable, Equatable {
     ///   - month: the month being analysed; only months before it count.
     ///   - history: saved expenses from earlier months (any range; others are ignored). The
     ///     caller decides how far back to read.
+    ///   - periods: which days each month covers. Periods of a very different length are skipped
+    ///     before the last 3 are taken, like empty ones.
     /// Nil when a total does not fit in `Int`.
-    public init?(before month: LedgerMonth, history: [some InsightItem]) {
+    public init?(before month: LedgerMonth, history: [some InsightItem], periods: PeriodCalendar = .calendarMonths) {
         var byMonth: [LedgerMonth: [any InsightItem]] = [:]
         for item in history {
-            guard let itemMonth = LedgerMonth(dayKey: item.dayKey), itemMonth < month else { continue }
+            guard let itemMonth = periods.period(containing: item.dayKey), itemMonth < month else { continue }
             byMonth[itemMonth, default: []].append(item)
         }
-        let months = Array(byMonth.keys.sorted(by: >).prefix(Self.maximumMonths))
+        let length = periods.numberOfDays(in: month)
+        let comparable = byMonth.keys.filter {
+            abs(periods.numberOfDays(in: $0) - length) <= Self.maximumLengthDifference
+        }
+        let months = Array(comparable.sorted(by: >).prefix(Self.maximumMonths))
         var categories: [ExpenseCategory: Totals] = [:]
         var stores: [String: Totals] = [:]
         for baselineMonth in months {
@@ -148,7 +162,7 @@ public struct SpendingBaseline: Sendable, Equatable {
     public func paceAdjustedYen(_ totals: Totals?, pace: MonthPace) -> Int? {
         guard !months.isEmpty else { return nil }
         let yen = totals?.yen ?? 0
-        // floor(yen × e ÷ (n × D)), with n × D ≤ 3 × 31.
+        // floor(yen × e ÷ (n × D)), with n ≤ 3 and D at most two months.
         return BudgetMath.floorDivide(yen, times: pace.elapsedDays, by: months.count * pace.daysInMonth)
     }
 
@@ -207,10 +221,10 @@ public struct SpendingComparison: Sendable, Equatable {
 
     /// Nil for a future month, or when a total does not fit in `Int`.
     public init?(month: LedgerMonth, items: [some InsightItem], history: [some InsightItem],
-                 now: Date, calendar: Calendar = .kakeibo) {
-        guard let pace = MonthPace(month: month, now: now, calendar: calendar),
-              let baseline = SpendingBaseline(before: month, history: history) else { return nil }
-        let monthItems: [any InsightItem] = items.filter { LedgerMonth(dayKey: $0.dayKey) == month }
+                 now: Date, calendar: Calendar = .kakeibo, periods: PeriodCalendar = .calendarMonths) {
+        guard let pace = MonthPace(month: month, now: now, calendar: calendar, periods: periods),
+              let baseline = SpendingBaseline(before: month, history: history, periods: periods) else { return nil }
+        let monthItems: [any InsightItem] = items.filter { periods.period(containing: $0.dayKey) == month }
         guard let currentCategories = SpendingBaseline.totals(monthItems, key: { $0.category }),
               let currentStores = SpendingBaseline.totals(monthItems, key: { StoreKey.make($0.storeName) }),
               let categoryLines = Self.lines(currentCategories, baseline.categories, baseline, pace,
@@ -251,9 +265,10 @@ public struct SpendingComparison: Sendable, Equatable {
 public enum MonthProjection {
     /// floor(spent × days in month ÷ elapsed days): where spend ends up at the current pace.
     /// Nil before day 5, for any month but the current one, and on overflow.
-    public static func projectedYen(month: LedgerMonth, spentYen: Int, now: Date, calendar: Calendar = .kakeibo) -> Int? {
-        guard month == LedgerMonth(containing: now),
-              let pace = MonthPace(month: month, now: now, calendar: calendar),
+    public static func projectedYen(month: LedgerMonth, spentYen: Int, now: Date, calendar: Calendar = .kakeibo,
+                                    periods: PeriodCalendar = .calendarMonths) -> Int? {
+        guard month == periods.period(containing: YMD(now, calendar: calendar)),
+              let pace = MonthPace(month: month, now: now, calendar: calendar, periods: periods),
               pace.elapsedDays >= MonthPace.projectionStartDay else { return nil }
         return BudgetMath.floorDivide(spentYen, times: pace.daysInMonth, by: pace.elapsedDays)
     }
@@ -287,19 +302,22 @@ public struct BudgetInsight: Sendable, Equatable {
     ///   - history: saved expenses from earlier months, for the baseline.
     ///   - now: the current moment; injected for tests.
     public init(month: LedgerMonth, budget: MonthlyBudget, items: [some InsightItem],
-                history: [some InsightItem], now: Date, calendar: Calendar = .kakeibo) {
-        let summary = BudgetSummary(month: month, budget: budget, items: items, now: now, calendar: calendar)
+                history: [some InsightItem], now: Date, calendar: Calendar = .kakeibo,
+                periods: PeriodCalendar = .calendarMonths) {
+        let summary = BudgetSummary(month: month, budget: budget, items: items, now: now, calendar: calendar,
+                                    periods: periods)
         self.summary = summary
-        comparison = SpendingComparison(month: month, items: items, history: history, now: now, calendar: calendar)
+        comparison = SpendingComparison(month: month, items: items, history: history, now: now, calendar: calendar,
+                                        periods: periods)
         projectedYen = summary.spentYen.flatMap {
-            MonthProjection.projectedYen(month: month, spentYen: $0, now: now, calendar: calendar)
+            MonthProjection.projectedYen(month: month, spentYen: $0, now: now, calendar: calendar, periods: periods)
         }
-        state = Self.state(summary: summary, projectedYen: projectedYen, now: now)
+        state = Self.state(summary: summary, projectedYen: projectedYen,
+                           current: periods.period(containing: YMD(now, calendar: calendar)))
     }
 
-    static func state(summary: BudgetSummary, projectedYen: Int?, now: Date) -> State {
+    static func state(summary: BudgetSummary, projectedYen: Int?, current: LedgerMonth) -> State {
         guard summary.status == .active, let s = summary.spentYen, let b = summary.budgetYen else { return .none }
-        let current = LedgerMonth(containing: now)
         if summary.month < current { return s > b ? .closedMonthOverBudget : .none }
         guard summary.month == current else { return .none }
         if s > b { return .overBudget }

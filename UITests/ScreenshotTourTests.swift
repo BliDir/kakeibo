@@ -43,7 +43,57 @@ final class ScreenshotTourTests: XCTestCase {
     @MainActor func testPayCycleJapanese() { payCycleTour(language: "ja") }
     @MainActor func testPayCycleEnglish() { payCycleTour(language: "en") }
 
+    // Pay period names and dates on every screen (PD-06), one text size each.
+    @MainActor func testPeriodJapaneseDefaultSize() { periodTour(language: "ja", size: .default) }
+    @MainActor func testPeriodJapaneseLargestStandardSize() { periodTour(language: "ja", size: .XXXL) }
+    @MainActor func testPeriodJapaneseLargestAccessibilitySize() { periodTour(language: "ja", size: .AX5) }
+    @MainActor func testPeriodEnglishDefaultSize() { periodTour(language: "en", size: .default) }
+    @MainActor func testPeriodEnglishLargestStandardSize() { periodTour(language: "en", size: .XXXL) }
+    @MainActor func testPeriodEnglishLargestAccessibilitySize() { periodTour(language: "en", size: .AX5) }
+
     // MARK: Tour
+
+    /// Payday 25: ledger, budget, Summary and export. Then payday on the last day, whose period
+    /// holds the made-up month (except on that day): insight card, analysis and budget review.
+    @MainActor
+    private func periodTour(language: String, size: TextSize) {
+        let name = "\(language)-\(size.rawValue)-50-period"
+        var app = launch(language: language, size: size, seed: true, extra: ["KAKEIBO_PAYDAY": "25"])
+        XCTAssertTrue(app.buttons["ledger.add"].waitForExistence(timeout: 5))
+        shot(app, "\(name)-1-ledger")
+        app.scrollUntilHittable(app.buttons["budget.cta.button"]).tap()
+        if app.textFields["budget.amount"].waitForExistence(timeout: 3) {
+            app.textFields["budget.amount"].typeText("20000")
+            shot(app, "\(name)-2-budget-sheet")
+            app.buttons["budget.save"].tap()
+            XCTAssertTrue(app.buttons["budget.edit"].waitForExistence(timeout: 5))
+            shot(app, "\(name)-3-budget")
+            app.swipeUp()
+            shot(app, "\(name)-4-budget-scrolled")
+        }
+        tab(app, 1)
+        shot(app, "\(name)-5-summary")
+        app.buttons["summary.export"].tap()
+        if app.buttons["export.choice.month"].waitForExistence(timeout: 5) { shot(app, "\(name)-6-export") }
+        app.terminate()
+
+        app = launch(language: language, size: size, notifications: "denied",
+                     extra: ["KAKEIBO_SEED_INSIGHT": "over", "KAKEIBO_PAYDAY": "last"])
+        dismissAlert(app)
+        if app.scrollUntilHittable(app.buttons["insight.see"]).exists {
+            shot(app, "\(name)-7-insight")
+            app.buttons["insight.see"].tap()
+            _ = app.buttons["analysis.back"].waitForExistence(timeout: 3)
+            shot(app, "\(name)-8-analysis")
+            app.scrollUntilHittable(app.buttons["analysis.review"])
+            shot(app, "\(name)-9-analysis-scrolled")
+            app.buttons["analysis.review"].tap()
+            if app.buttons["budgetReview.cancel"].waitForExistence(timeout: 3) { shot(app, "\(name)-10-review") }
+            app.scrollUntilHittable(app.buttons["budgetReview.choice.future"])
+            shot(app, "\(name)-11-review-scrolled")
+        }
+        app.terminate()
+    }
 
     /// Settings' pay cycle card, its confirmation and a failed save, at every text size.
     @MainActor

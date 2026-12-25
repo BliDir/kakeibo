@@ -1,7 +1,7 @@
 import XCTest
 
 /// Pay periods: the ledger on one (PD-04, with the cycle from `KAKEIBO_PAYDAY`), and choosing the
-/// payday in Settings (PD-05).
+/// payday in Settings (PD-05), and the period's name and dates on every screen (PD-06).
 final class PayCycleUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -109,6 +109,78 @@ final class PayCycleUITests: XCTestCase {
         XCTAssertEqual(dayMenu(app).value as? String, "5th")
     }
 
+    // MARK: Period names and dates (PD-06)
+
+    /// Payday 25: the switcher, budget, Summary and export show the period, never "month".
+    @MainActor
+    func testScreensNameThePeriodAndItsDates() {
+        let app = launch(payday: "25")
+        // From the 25th on, the current period ends next month.
+        let end = today >= 25 ? 1 : 0
+        let spoken = "\(monthName(end)) period, 25 \(monthName(end - 1)) to 24 \(monthName(end))"
+        let month = app.descendants(matching: .any)["ledger.month"].firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout: 5))
+        XCTAssertTrue(month.label.hasPrefix(spoken), month.label)
+        XCTAssertEqual(app.buttons["ledger.previous"].label, "Previous period")
+        assertNoMonthWording(app, "ledger, no budget")
+
+        app.scrollUntilHittable(app.buttons["budget.cta.button"]).tap()
+        let amount = app.textFields["budget.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 3))
+        assertNoMonthWording(app, "budget sheet")
+        amount.typeText("20000")
+        app.buttons["budget.save"].tap()
+        XCTAssertTrue(app.buttons["budget.edit"].waitForExistence(timeout: 5))
+        let left = app.descendants(matching: .any)["budget.left"].firstMatch
+        XCTAssertTrue(left.label.hasPrefix("Left this period"), left.label)
+        assertNoMonthWording(app, "ledger with a budget")
+
+        app.tabBars.buttons.element(boundBy: 1).tap()
+        let summaryMonth = app.descendants(matching: .any)["summary.month"].firstMatch
+        XCTAssertTrue(summaryMonth.waitForExistence(timeout: 3))
+        XCTAssertTrue(summaryMonth.label.hasPrefix(spoken), summaryMonth.label)
+        assertNoMonthWording(app, "summary")
+
+        app.buttons["summary.export"].tap()
+        let period = app.buttons["export.choice.month"], year = app.buttons["export.choice.year"]
+        XCTAssertTrue(period.waitForExistence(timeout: 5))
+        XCTAssertEqual(period.label, "This period, 25 \(monthName(end - 1)) to 24 \(monthName(end))")
+        XCTAssertTrue((year.value as? String ?? "").hasPrefix("The 12 periods named in 20"), "\(year.value ?? "")")
+        assertNoMonthWording(app, "export")
+    }
+
+    /// Payday on the last day: the period holds this month's expenses so far, so the made-up
+    /// month is over its budget. On the last day itself a new period starts, with none of them.
+    @MainActor
+    func testInsightAnalysisAndReviewSayPeriod() throws {
+        let days = tokyo.range(of: .day, in: .month, for: .now)!.count
+        try XCTSkipIf(today == days, "a new period starts today, so there is no insight to show")
+        let app = launch(payday: "last", seed: false, extra: ["KAKEIBO_SEED_INSIGHT": "over", "KAKEIBO_NOTIFICATIONS": "denied"])
+        let dismiss = app.buttons["budget.alert.dismiss"]
+        if dismiss.waitForExistence(timeout: 5) { dismiss.tap() }
+        app.scrollUntilHittable(app.buttons["insight.see"])
+        assertNoMonthWording(app, "insight card")
+        app.buttons["insight.see"].tap()
+        XCTAssertTrue(app.buttons["analysis.back"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["For the rest of the period"].exists)
+        app.scrollUntilHittable(app.descendants(matching: .any)["analysis.method"].firstMatch).tap()
+        assertNoMonthWording(app, "analysis")
+        app.scrollUntilHittable(app.buttons["analysis.review"]).tap()
+        XCTAssertTrue(app.buttons["budgetReview.choice.month"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["budgetReview.choice.month"].label, "This period only")
+        assertNoMonthWording(app, "budget review")
+    }
+
+    /// Nothing in the accessibility tree says "month", on or below the visible part of the screen.
+    @MainActor
+    private func assertNoMonthWording(_ app: XCUIApplication, _ screen: String) {
+        let saysMonth = NSPredicate(format: "label CONTAINS[c] 'month' OR value CONTAINS[c] 'month'")
+        for type in [XCUIElement.ElementType.staticText, .button, .switch, .textField, .other] {
+            let found = app.descendants(matching: type).matching(saysMonth).firstMatch
+            if found.exists { XCTFail("\(screen): \(found.label) \(found.value ?? "")") }
+        }
+    }
+
     // MARK: Helpers
 
     private var tokyo: Calendar {
@@ -149,11 +221,11 @@ final class PayCycleUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch(payday: String? = nil, extra: [String: String] = [:]) -> XCUIApplication {
+    private func launch(payday: String? = nil, seed: Bool = true, extra: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["KAKEIBO_IN_MEMORY_STORE"] = "1"
         app.launchEnvironment["KAKEIBO_NO_REFINER"] = "1"
-        app.launchEnvironment["KAKEIBO_SEED_SAMPLE"] = "1"
+        if seed { app.launchEnvironment["KAKEIBO_SEED_SAMPLE"] = "1" }
         if let payday { app.launchEnvironment["KAKEIBO_PAYDAY"] = payday }
         for (key, value) in extra { app.launchEnvironment[key] = value }
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_JP"]

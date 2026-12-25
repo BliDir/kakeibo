@@ -48,9 +48,11 @@ public struct InsightSummaryFacts: Sendable, Hashable {
     public let projectedYen: Int?
     /// At most 3, largest impact first; never empty.
     public let drivers: [Driver]
+    /// A pay period, not a calendar month: the sentence must not say "this month" / 今月 (PD-06).
+    public let isPayPeriod: Bool
 
     public init(language: AppLanguage, situation: Situation, budgetYen: Int, spentYen: Int,
-                overYen: Int? = nil, projectedYen: Int? = nil, drivers: [Driver]) {
+                overYen: Int? = nil, projectedYen: Int? = nil, drivers: [Driver], isPayPeriod: Bool = false) {
         self.language = language
         self.situation = situation
         self.budgetYen = budgetYen
@@ -58,11 +60,12 @@ public struct InsightSummaryFacts: Sendable, Hashable {
         self.overYen = overYen
         self.projectedYen = projectedYen
         self.drivers = drivers
+        self.isPayPeriod = isPayPeriod
     }
 
     /// The facts for a month's analysis, or nil when the card has no driver summary to reword
     /// (no insight, limited history, no drivers, or figures out of range).
-    public init?(_ analysis: OverspendAnalysis, language: AppLanguage) {
+    public init?(_ analysis: OverspendAnalysis, language: AppLanguage, isPayPeriod: Bool = false) {
         let summary = analysis.insight.summary
         guard !analysis.isLimitedHistory, !analysis.drivers.isEmpty,
               let budget = summary.budgetYen, let spent = summary.spentYen else { return nil }
@@ -78,7 +81,7 @@ public struct InsightSummaryFacts: Sendable, Hashable {
         self.init(language: language, situation: situation, budgetYen: budget, spentYen: spent,
                   overYen: situation == .onPace ? nil : summary.overspentYen,
                   projectedYen: situation == .onPace ? analysis.insight.projectedYen : nil,
-                  drivers: drivers)
+                  drivers: drivers, isPayPeriod: isPayPeriod)
     }
 
     private static func driver(_ driver: OverspendDriver, language: AppLanguage) -> Driver? {
@@ -141,6 +144,8 @@ public enum InsightSentenceCheck {
         case judgement
         /// Suggestions quantify: the sentence must quote at least one input figure in digits.
         case noFigures
+        /// "Month" / 今月 about a pay period.
+        case wrongPeriod
     }
 
     /// The longest sentence shown, in characters. The card's template sentences are well under.
@@ -175,6 +180,9 @@ public enum InsightSentenceCheck {
         }
         guard isInLanguage(rest, facts.language) else { return .failure(.wrongLanguage) }
         if judges(rest) { return .failure(.judgement) }
+        if facts.isPayPeriod, ["month", "今月"].contains(where: { rest.localizedCaseInsensitiveContains($0) }) {
+            return .failure(.wrongPeriod)
+        }
         return .success(sentence)
     }
 

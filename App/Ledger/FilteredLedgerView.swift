@@ -12,6 +12,7 @@ struct FilteredLedgerView: View {
     let onSelect: (Expense) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.periods) private var periods
 
     private var expenses: [Expense] { model.expenses(for: target) }
     private var name: String { InsightWording.name(target) }
@@ -32,7 +33,7 @@ struct FilteredLedgerView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(verbatim: LedgerFormat.monthTitle(model.month)).eyebrow(uppercase: false)
+                        LedgerFormat.titleText(model.month, periods).eyebrow(uppercase: false)
                         Text(verbatim: name)
                             .font(.pageTitle)
                             .foregroundStyle(Theme.text)
@@ -53,7 +54,7 @@ struct FilteredLedgerView: View {
                             .accessibilityIdentifier("filtered.count")
                     }
                     if expenses.isEmpty {
-                        Text("filtered.empty")
+                        Text(periods.isCalendarMonth(model.month) ? "filtered.empty" : "filtered.empty.period")
                             .font(.subheadline)
                             .foregroundStyle(Theme.text)
                             .fixedSize(horizontal: false, vertical: true)

@@ -10,6 +10,10 @@ struct SettingsView: View {
     let notifier: BudgetNotifier
     let payCycle: PayCycleForm
     @Environment(\.openURL) private var openURL
+    @Environment(\.periods) private var periods
+
+    /// Today is in a pay period: "this period", not "this month" (PD-06).
+    private var isPayPeriod: Bool { !periods.isCalendarMonth(periods.period(containing: .now)) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -101,7 +105,7 @@ struct SettingsView: View {
     /// Budget alerts: the app's own switch (off by default) and what iOS actually allows.
     /// The iOS prompt appears only when the user turns the switch on.
     private var alerts: some View {
-        SettingsSection("settings.section.alerts", footer: "settings.alerts.footer") {
+        SettingsSection("settings.section.alerts", footer: isPayPeriod ? "settings.alerts.footer.period" : "settings.alerts.footer") {
             Toggle(isOn: Binding(
                 get: { notifier.isEnabled },
                 set: { on in Task { await notifier.setEnabled(on) } }
@@ -111,7 +115,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("settings.alerts.toggle")
                             .foregroundStyle(Theme.text)
-                        Text("settings.alerts.toggle.detail")
+                        Text(isPayPeriod ? "settings.alerts.toggle.detail.period" : "settings.alerts.toggle.detail")
                             .font(.caption)
                             .foregroundStyle(Theme.secondaryText)
                     }

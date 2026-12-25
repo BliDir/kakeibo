@@ -3,7 +3,7 @@ import KakeiboCore
 
 /// The words for BI-02's drivers and suggestions. Core gives the figures; every sentence here
 /// is a template from `Localizable.xcstrings` (ja and en). Suggestions describe and quantify;
-/// they never judge.
+/// they never judge. `isPayPeriod`: "this period" / 今期 instead of "this month" / 今月 (PD-06).
 enum InsightWording {
     /// "Dining out", or a store's saved name.
     static func name(_ target: InsightTarget) -> String {
@@ -14,12 +14,12 @@ enum InsightWording {
     }
 
     /// The short label for a driver's kind ("More visits").
-    static func kind(_ kind: OverspendDriver.Kind) -> String {
+    static func kind(_ kind: OverspendDriver.Kind, isPayPeriod: Bool) -> String {
         switch kind {
         case .categoryIncrease: String(localized: "insight.kind.categoryIncrease")
         case .largeOneOff: String(localized: "insight.kind.largeOneOff")
         case .moreVisits: String(localized: "insight.kind.moreVisits")
-        case .newSpending: String(localized: "insight.kind.newSpending")
+        case .newSpending: String(localized: isPayPeriod ? "insight.kind.newSpending.period" : "insight.kind.newSpending")
         case .shareOfBudget: String(localized: "insight.kind.shareOfBudget")
         }
     }
@@ -31,7 +31,7 @@ enum InsightWording {
     }
 
     /// What happened, in one sentence ("Dining out is ¥12,400 above usual.").
-    static func description(_ driver: OverspendDriver, closed: Bool, budgetYen: Int?) -> String {
+    static func description(_ driver: OverspendDriver, closed: Bool, budgetYen: Int?, isPayPeriod: Bool) -> String {
         switch driver.suggestion {
         case .categoryIncrease(let category, let above, _):
             let name = category.displayName(for: LedgerFormat.language)
@@ -51,7 +51,9 @@ enum InsightWording {
             }
             return text
         case .newSpending(let target, let amount):
-            return String(localized: "insight.driver.newSpending \(name(target)) \(LedgerFormat.yen(amount))")
+            return isPayPeriod
+                ? String(localized: "insight.driver.newSpending.period \(name(target)) \(LedgerFormat.yen(amount))")
+                : String(localized: "insight.driver.newSpending \(name(target)) \(LedgerFormat.yen(amount))")
         case .shareOfBudget(let category, let spent, let percent):
             let name = category.displayName(for: LedgerFormat.language)
             if let percent, let budgetYen {
@@ -62,12 +64,20 @@ enum InsightWording {
     }
 
     /// What would help for the rest of the month, or nil (closed months, or nothing to suggest).
-    static func suggestion(_ driver: OverspendDriver, overBudget: Bool, closed: Bool) -> String? {
+    static func suggestion(_ driver: OverspendDriver, overBudget: Bool, closed: Bool, isPayPeriod: Bool) -> String? {
         guard !closed else { return nil }
         switch driver.suggestion {
         case .categoryIncrease(_, _, let keepTo):
             guard let keepTo else { return nil }
-            if keepTo == 0 { return String(localized: "insight.suggest.categoryIncrease.reached") }
+            if keepTo == 0 {
+                return String(localized: isPayPeriod ? "insight.suggest.categoryIncrease.reached.period"
+                                                     : "insight.suggest.categoryIncrease.reached")
+            }
+            if isPayPeriod {
+                return overBudget
+                    ? String(localized: "insight.suggest.categoryIncrease.over.period \(LedgerFormat.yen(keepTo))")
+                    : String(localized: "insight.suggest.categoryIncrease.period \(LedgerFormat.yen(keepTo))")
+            }
             return overBudget
                 ? String(localized: "insight.suggest.categoryIncrease.over \(LedgerFormat.yen(keepTo))")
                 : String(localized: "insight.suggest.categoryIncrease \(LedgerFormat.yen(keepTo))")
@@ -86,16 +96,17 @@ enum InsightWording {
     }
 
     /// What VoiceOver reads for a driver row: the full sentences, not a chart.
-    static func spoken(_ driver: OverspendDriver, overBudget: Bool, closed: Bool, budgetYen: Int?) -> String {
-        var parts = [name(driver.target), kind(driver.kind), impact(driver, spoken: true),
-                     description(driver, closed: closed, budgetYen: budgetYen)]
-        if let suggestion = suggestion(driver, overBudget: overBudget, closed: closed) { parts.append(suggestion) }
+    static func spoken(_ driver: OverspendDriver, overBudget: Bool, closed: Bool, budgetYen: Int?,
+                       isPayPeriod: Bool) -> String {
+        var parts = [name(driver.target), kind(driver.kind, isPayPeriod: isPayPeriod), impact(driver, spoken: true),
+                     description(driver, closed: closed, budgetYen: budgetYen, isPayPeriod: isPayPeriod)]
+        if let suggestion = suggestion(driver, overBudget: overBudget, closed: closed, isPayPeriod: isPayPeriod) { parts.append(suggestion) }
         return parts.joined(separator: ". ")
     }
 
-    /// "August, September and October" / "8月、9月、10月", oldest first.
-    static func months(_ months: [LedgerMonth]) -> String {
-        let names = months.sorted().map(LedgerFormat.monthName)
+    /// "August, September and October" / "8月、9月、10月" (pay periods: 10月分), oldest first.
+    static func months(_ months: [LedgerMonth], _ periods: PeriodCalendar) -> String {
+        let names = months.sorted().map { LedgerFormat.name($0, periods) }
         let formatter = ListFormatter()
         formatter.locale = Locale(identifier: LedgerFormat.language == .ja ? "ja_JP" : "en_US")
         return formatter.string(from: names) ?? names.joined(separator: ", ")

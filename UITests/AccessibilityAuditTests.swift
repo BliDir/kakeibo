@@ -53,6 +53,38 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// Pay periods (PD-06): the switcher with dates, the budget card, and the export choices.
+    @MainActor func testPayPeriodLedger() throws {
+        try auditInBothModes("ledger, pay period", seed: true, extra: ["KAKEIBO_PAYDAY": "25"]) { app in
+            setBudget(app, "20000")
+        }
+    }
+
+    @MainActor func testPayPeriodBudgetSheet() throws {
+        try auditInBothModes("budget sheet, pay period", seed: true, extra: ["KAKEIBO_PAYDAY": "25"]) { app in
+            app.scrollUntilHittable(app.buttons["budget.cta.button"]).tap()
+            XCTAssertTrue(app.textFields["budget.amount"].waitForExistence(timeout: 3))
+        }
+    }
+
+    /// Payday on the last day, whose period holds the made-up month except on that day.
+    @MainActor func testPayPeriodAnalysisAndReview() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let isLastDay = calendar.component(.day, from: .now) == calendar.range(of: .day, in: .month, for: .now)!.count
+        try XCTSkipIf(isLastDay, "a new period starts today, so there is no insight to show")
+        let extra = ["KAKEIBO_PAYDAY": "last", "KAKEIBO_SEED_INSIGHT": "over"]
+        try auditInBothModes("analysis, pay period", notifications: "denied", extra: extra) { app in openAnalysis(app) }
+        try auditInBothModes("budget review, pay period", notifications: "denied", extra: extra) { app in openReview(app) }
+    }
+
+    @MainActor func testPayPeriodExport() throws {
+        try auditInBothModes("export, pay period", seed: true, extra: ["KAKEIBO_PAYDAY": "25"]) { app in
+            app.buttons["ledger.export"].tap()
+            XCTAssertTrue(app.buttons["export.choice.year"].waitForExistence(timeout: 5))
+        }
+    }
+
     /// "Month starts on" (PD-05): an unsaved choice with its preview.
     @MainActor func testSettingsPayCycle() throws {
         try auditInBothModes("settings, pay cycle") { app in
@@ -397,7 +429,9 @@ final class AccessibilityAuditTests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String) throws {
         let logOnly = ProcessInfo.processInfo.environment["KAKEIBO_AUDIT_LOG_ONLY"] == "1"
         try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
-            if issue.auditType == .textClipped, issue.element.map({ Self.isSpokenAmount($0.label) }) ?? true {
+            if issue.auditType == .textClipped, issue.element.map({
+                Self.isSpokenAmount($0.label) || Self.isSpokenPeriod($0.label)
+            }) ?? true {
                 return true
             }
             if issue.auditType == .elementDetection, issue.element == nil {
@@ -412,6 +446,12 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     static let auditTypes: XCUIAccessibilityAuditType = .all.subtracting(.contrast)
+
+    /// "December period, 25 November to 24 December": spoken in full, so longer than the short
+    /// dates on screen, which the audit takes for clipping. The whole label must match.
+    static func isSpokenPeriod(_ label: String) -> Bool {
+        label.range(of: #"^\w+ period, \d+ \w+ to \d+ \w+$"#, options: .regularExpression) != nil
+    }
 
     /// "5,198 yen", "Save 754 yen", "Tax 消費税 259 yen".
     static func isSpokenAmount(_ label: String) -> Bool {

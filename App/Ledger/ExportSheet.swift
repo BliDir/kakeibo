@@ -13,6 +13,7 @@ struct ExportSheet: View {
     let month: LedgerMonth
     let repository: ExpenseRepository
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.periods) private var periods
 
     enum Period: Hashable { case month, year }
 
@@ -96,7 +97,8 @@ struct ExportSheet: View {
         case .ready(let monthFile, let yearFile):
             VStack(spacing: 0) {
                 ChoiceRow(
-                    title: Text(verbatim: LedgerFormat.monthTitle(month)),
+                    title: monthTitle,
+                    spokenTitle: spokenMonthTitle,
                     file: monthFile,
                     selected: period == .month,
                     id: "export.choice.month"
@@ -104,6 +106,7 @@ struct ExportSheet: View {
                 Divider().overlay(Theme.divider)
                 ChoiceRow(
                     title: Text("export.year \(String(month.year))"),
+                    note: yearNote,
                     file: yearFile,
                     selected: period == .year,
                     id: "export.choice.year"
@@ -117,6 +120,35 @@ struct ExportSheet: View {
 
             formatCard(selectedFile(monthFile, yearFile))
         }
+    }
+
+    /// "November 2026"; a pay period: "This period · 25 Nov – 24 Dec", or its name for a past one.
+    private var monthTitle: Text {
+        isThisPeriod
+            ? Text("export.thisPeriod \(LedgerFormat.shortPeriodDates(periods.range(for: month)))")
+            : Text(verbatim: LedgerFormat.title(month, periods))
+    }
+
+    /// The same with full dates, for VoiceOver; nil for a calendar month, read as shown.
+    private var spokenMonthTitle: Text? {
+        if periods.isCalendarMonth(month) { return nil }
+        let range = periods.range(for: month)
+        return isThisPeriod
+            ? Text("export.thisPeriod.spoken \(LedgerFormat.spokenDates(range))")
+            : Text(verbatim: LedgerFormat.spokenPeriod(month, range, weekdays: false))
+    }
+
+    /// The current pay period.
+    private var isThisPeriod: Bool {
+        !periods.isCalendarMonth(month) && month == periods.period(containing: .now)
+    }
+
+    /// The year's file holds the 12 periods named in it, which is not the calendar year when any
+    /// of them is a pay period.
+    private var yearNote: String? {
+        let months = (1...12).map { LedgerMonth(year: month.year, month: $0) }
+        guard months.contains(where: { !periods.isCalendarMonth($0) }) else { return nil }
+        return String(localized: "export.year.period \(String(month.year))")
     }
 
     /// "CSV spreadsheet  .csv", what is in it, and the file name.
@@ -252,6 +284,10 @@ struct ExportSheet: View {
 /// export"). Selected is said by VoiceOver, not shown by color alone.
 private struct ChoiceRow: View {
     let title: Text
+    /// What VoiceOver reads instead of the title.
+    var spokenTitle: Text?
+    /// What the choice covers, when its title does not say it.
+    var note: String?
     let file: ExpenseExport.PreparedFile
     let selected: Bool
     let id: String
@@ -266,6 +302,9 @@ private struct ChoiceRow: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     title.font(.bodyEmphasis).foregroundStyle(Theme.text)
+                    if let note {
+                        Text(verbatim: note).font(.caption).foregroundStyle(Theme.secondaryText)
+                    }
                     Text(verbatim: detail)
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
@@ -281,8 +320,8 @@ private struct ChoiceRow: View {
         .buttonStyle(.plain)
         // "November 2026, 4 receipts, 5,198 yen, selected".
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(Text(verbatim: spokenDetail))
+        .accessibilityLabel(spokenTitle ?? title)
+        .accessibilityValue(Text(verbatim: [note, spokenDetail].compactMap(\.self).joined(separator: " ")))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
         .accessibilityIdentifier(id)
     }

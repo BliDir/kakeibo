@@ -124,6 +124,8 @@ struct ContentView: View {
         #if DEBUG
         .task { startDebugScanIfRequested() }
         #endif
+        // Last, so every overlay, sheet and cover above has it too.
+        .environment(\.periods, ledger.periods)
     }
 
     /// The ledger, with Scan / Photo / Manual at the top of its content. A row opens the

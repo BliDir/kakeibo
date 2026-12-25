@@ -66,18 +66,22 @@ public final class InsightSummarizer {
 /// `InsightSummaryFacts`; nothing from receipts.
 public enum InsightPrompt {
     public static func request(for facts: InsightSummaryFacts) -> InsightSentenceRequest {
-        InsightSentenceRequest(facts: facts, instructions: instructions(for: facts.language), prompt: prompt(for: facts))
+        InsightSentenceRequest(facts: facts, instructions: instructions(for: facts.language, isPayPeriod: facts.isPayPeriod), prompt: prompt(for: facts))
     }
 
-    public static func instructions(for language: AppLanguage) -> String {
+    public static func instructions(for language: AppLanguage, isPayPeriod: Bool = false) -> String {
         let languageRule = switch language {
         case .ja: "Write in natural, polite Japanese (です/ます). Write amounts like 12,400円. Write exactly one sentence with a single 。 at the very end; join ideas with 、 instead of starting a new sentence."
         case .en: "Write in plain English. Write amounts like ¥12,400."
         }
+        let period = isPayPeriod ? "period" : "month"
+        let periodRule = !isPayPeriod ? "" : language == .ja
+            ? "The budget runs from payday to payday: say 今期, never 今月. "
+            : "The budget runs from payday to payday: say \"this period\", never \"month\". "
         return """
         You write one short, friendly sentence for a household budget app. \
-        Summarise why this month's spending is high, using only the facts given. \
-        \(languageRule) \
+        Summarise why this \(period)'s spending is high, using only the facts given. \
+        \(languageRule) \(periodRule)\
         Copy every number exactly as given, with Arabic digits; never round, add, subtract or invent numbers, never call one figure a total of others, \
         and never write numbers as words. \
         Describe and quantify; never judge, blame or scold. \
@@ -88,23 +92,24 @@ public enum InsightPrompt {
 
     public static func prompt(for facts: InsightSummaryFacts) -> String {
         let yen = { (amount: Int) in Yen.format(amount, for: facts.language) }
+        let period = facts.isPayPeriod ? "period" : "month"
         var lines: [String] = []
         switch facts.situation {
-        case .onPace: lines.append("Situation: this month is on pace to go over budget.")
-        case .overBudget: lines.append("Situation: this month is over budget.")
-        case .closedMonthOverBudget: lines.append("Situation: a past month that went over budget.")
+        case .onPace: lines.append("Situation: this \(period) is on pace to go over budget.")
+        case .overBudget: lines.append("Situation: this \(period) is over budget.")
+        case .closedMonthOverBudget: lines.append("Situation: a past \(period) that went over budget.")
         }
         lines.append("Budget: \(yen(facts.budgetYen))")
         lines.append("Spent: \(yen(facts.spentYen))")
         if let over = facts.overYen { lines.append("Over budget by: \(yen(over))") }
-        if let projected = facts.projectedYen { lines.append("Projected month-end spend: \(yen(projected))") }
+        if let projected = facts.projectedYen { lines.append("Projected \(period)-end spend: \(yen(projected))") }
         lines.append("Main causes, largest first:")
         for driver in facts.drivers {
             let line = switch driver.kind {
             case .categoryIncrease: "\(driver.name): \(yen(driver.yen)) above usual"
             case .largeOneOff: "one purchase at \(driver.name): \(yen(driver.yen))"
             case .moreVisits: "\(driver.name): \(driver.visits ?? 0) visits vs \(driver.usualVisits ?? 0) usual, \(yen(driver.yen)) extra"
-            case .newSpending: "new this month, \(driver.name): \(yen(driver.yen))"
+            case .newSpending: "new this \(period), \(driver.name): \(yen(driver.yen))"
             }
             lines.append("- " + line)
         }

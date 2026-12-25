@@ -14,6 +14,8 @@ struct BudgetInsightCard: View {
     var modelSentence: String? = nil
     let onSeeAnalysis: () -> Void
 
+    @Environment(\.periods) private var periods
+    private var isPayPeriod: Bool { !periods.isCalendarMonth(analysis.insight.summary.month) }
     private var state: BudgetInsight.State { analysis.insight.state }
     private var isClosed: Bool { state == .closedMonthOverBudget }
 
@@ -28,18 +30,19 @@ struct BudgetInsightCard: View {
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
                 if state == .onPaceToOverspend, let projected = analysis.insight.projectedYen {
-                    Text("insight.card.projection \(LedgerFormat.yen(projected))")
-                        .accessibilityLabel(Text("insight.card.projection \(LedgerFormat.spokenYen(projected))"))
+                    projection(LedgerFormat.yen(projected))
+                        .accessibilityLabel(projection(LedgerFormat.spokenYen(projected)))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Theme.text)
                 }
                 if analysis.isLimitedHistory {
-                    Text("insight.card.limited")
+                    Text(isPayPeriod ? "insight.card.limited.period" : "insight.card.limited")
                         .font(.subheadline)
                         .foregroundStyle(Theme.text)
                 } else if let top = analysis.drivers.first {
                     Text(verbatim: modelSentence
-                        ?? InsightWording.description(top, closed: isClosed, budgetYen: analysis.insight.summary.budgetYen))
+                        ?? InsightWording.description(top, closed: isClosed,
+                                                       budgetYen: analysis.insight.summary.budgetYen, isPayPeriod: isPayPeriod))
                         .font(.subheadline)
                         .foregroundStyle(Theme.text)
                 } else {
@@ -65,10 +68,14 @@ struct BudgetInsightCard: View {
         .accessibilityIdentifier("insight.card")
     }
 
+    private func projection(_ yen: String) -> Text {
+        isPayPeriod ? Text("insight.card.projection.period \(yen)") : Text("insight.card.projection \(yen)")
+    }
+
     @ViewBuilder private var title: some View {
         switch state {
-        case .onPaceToOverspend: Text("insight.card.onPace.title")
-        case .closedMonthOverBudget: Text("insight.card.closed.title \(LedgerFormat.monthName(analysis.insight.summary.month))")
+        case .onPaceToOverspend: Text(isPayPeriod ? "insight.card.onPace.title.period" : "insight.card.onPace.title")
+        case .closedMonthOverBudget: Text("insight.card.closed.title \(LedgerFormat.name(analysis.insight.summary.month, periods))")
         default: Text("insight.card.over.title")
         }
     }

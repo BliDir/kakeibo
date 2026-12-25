@@ -11,8 +11,11 @@ struct BudgetSheet: View {
     @FocusState private var amountFocused: Bool
     @Environment(\.isAccessibilityTextSize) private var isAccessibilityTextSize
 
-    private var monthName: String { LedgerFormat.monthName(form.month) }
-    private var nextMonthName: String { LedgerFormat.monthName(form.month.next) }
+    @Environment(\.periods) private var periods
+
+    private var isPayPeriod: Bool { !periods.isCalendarMonth(form.month) }
+    private var monthName: String { LedgerFormat.name(form.month, periods) }
+    private var nextMonthName: String { LedgerFormat.name(form.month.next, periods) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,7 +25,7 @@ struct BudgetSheet: View {
                     intro
                     amountCard
                     templateCard
-                    Label("budget.note", systemImage: "info.circle")
+                    Label(isPayPeriod ? "budget.note.period" : "budget.note", systemImage: "info.circle")
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -43,7 +46,7 @@ struct BudgetSheet: View {
                 ConfirmPanel(
                     systemImage: "chart.pie",
                     title: "budget.remove.title \(monthName)",
-                    message: "budget.remove.message",
+                    message: isPayPeriod ? "budget.remove.message.period" : "budget.remove.message",
                     confirmTitle: "budget.remove.action",
                     keepTitle: "budget.remove.keep",
                     onConfirm: {
@@ -80,7 +83,7 @@ struct BudgetSheet: View {
     /// "NOVEMBER 2026" and "Give your spending a little direction."
     private var intro: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: LedgerFormat.monthTitle(form.month)).eyebrow()
+            LedgerFormat.titleText(form.month, periods).eyebrow()
             Text("budget.sheet.headline")
                 .font(.title.weight(.bold))
                 .foregroundStyle(Theme.text)
@@ -91,13 +94,15 @@ struct BudgetSheet: View {
 
     // MARK: Amount
 
+    private var amountLabel: LocalizedStringKey { isPayPeriod ? "budget.amount.label.period" : "budget.amount.label" }
+
     private var amountCard: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("budget.amount.label").eyebrow(uppercase: false)
+            Text(amountLabel).eyebrow(uppercase: false)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 let symbol = Yen.fieldSymbol(for: LedgerFormat.language)
                 if symbol.isPrefix { Text(verbatim: symbol.symbol).font(.amountHero).foregroundStyle(Theme.secondaryText) }
-                TextField(text: $form.amountText, prompt: Text(verbatim: "0")) { Text("budget.amount.label") }
+                TextField(text: $form.amountText, prompt: Text(verbatim: "0")) { Text(amountLabel) }
                     .font(.amountHero)
                     .keyboardType(.numberPad)
                     .focused($amountFocused)
@@ -114,7 +119,7 @@ struct BudgetSheet: View {
                     .foregroundStyle(Theme.destructive)
                     .accessibilityIdentifier("budget.problem")
             }
-            Text("budget.amount.help \(monthName)")
+            (isPayPeriod ? Text("budget.amount.help.period") : Text("budget.amount.help \(monthName)"))
                 .font(.caption)
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -157,7 +162,7 @@ struct BudgetSheet: View {
                         .frame(width: 36, height: 36)
                         .background(Theme.accentTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .accessibilityHidden(true)
-                    Text("budget.template.title")
+                    Text(isPayPeriod ? "budget.template.title.period" : "budget.template.title")
                         .font(.body.weight(.medium))
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
@@ -166,7 +171,15 @@ struct BudgetSheet: View {
             .tint(Theme.accent)
             .accessibilityIdentifier("budget.template")
             Group {
-                if form.useForFutureMonths {
+                if isPayPeriod {
+                    if !form.useForFutureMonths {
+                        Text("budget.template.off.period \(monthName)")
+                    } else if let yen = form.parsed.yen {
+                        Text("budget.template.on.period \(nextMonthName) \(LedgerFormat.yen(yen))")
+                    } else {
+                        Text("budget.template.on.noAmount.period \(nextMonthName)")
+                    }
+                } else if form.useForFutureMonths {
                     if let yen = form.parsed.yen {
                         Text("budget.template.on \(nextMonthName) \(LedgerFormat.yen(yen))")
                     } else {
@@ -194,7 +207,7 @@ struct BudgetSheet: View {
     /// Remove this month's budget (vermilion text), after a confirmation.
     private var removeButton: some View {
         Button { confirmRemove = true } label: {
-            Text("budget.remove")
+            Text(isPayPeriod ? "budget.remove.period" : "budget.remove")
         }
         .buttonStyle(DestructiveButtonStyle())
         .accessibilityIdentifier("budget.remove")

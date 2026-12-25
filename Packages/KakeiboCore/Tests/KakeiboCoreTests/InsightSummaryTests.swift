@@ -49,6 +49,24 @@ import Testing
         InsightSentenceCheck.validate(text, facts: facts)
     }
 
+    // MARK: Pay periods (PD-06)
+
+    /// "This month" is wrong about a pay period, but a name may still contain it.
+    @Test func aPayPeriodIsNeverCalledAMonth() {
+        func facts(_ language: AppLanguage, _ name: String, payPeriod: Bool) -> InsightSummaryFacts {
+            InsightSummaryFacts(language: language, situation: .overBudget, budgetYen: 40_000, spentYen: 52_400,
+                                overYen: 12_400, drivers: [.init(kind: .categoryIncrease, name: name, yen: 8_400)],
+                                isPayPeriod: payPeriod)
+        }
+        let en = "You are ¥12,400 over budget this month.", ja = "今月は予算を12,400円超えています。"
+        #expect(check(en, facts(.en, "Dining out", payPeriod: false)) == .success(en))
+        #expect(check(en, facts(.en, "Dining out", payPeriod: true)) == .failure(.wrongPeriod))
+        #expect(check(ja, facts(.ja, "外食", payPeriod: false)) == .success(ja))
+        #expect(check(ja, facts(.ja, "外食", payPeriod: true)) == .failure(.wrongPeriod))
+        let period = "Month Cafe is ¥8,400 above usual this period."
+        #expect(check(period, facts(.en, "Month Cafe", payPeriod: true)) == .success(period))
+    }
+
     // MARK: Facts
 
     @Test func factsComeFromTheStructuredDriversOnly() throws {

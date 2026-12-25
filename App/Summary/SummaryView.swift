@@ -11,6 +11,9 @@ struct SummaryView: View {
 
     @State private var showExport = false
 
+    /// "This period", not "this month" (PD-06).
+    private var isPayPeriod: Bool { !model.periods.isCalendarMonth(model.month) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.l) {
@@ -31,7 +34,7 @@ struct SummaryView: View {
                     .foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 Button { showExport = true } label: {
-                    Label("summary.exportMonth", systemImage: "tablecells")
+                    Label(isPayPeriod ? "summary.exportMonth.period" : "summary.exportMonth", systemImage: "tablecells")
                 }
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("summary.exportMonth")
@@ -67,7 +70,7 @@ struct SummaryView: View {
     /// "↑ +¥8,240 (4.6%)" and "October ¥178,180".
     private var comparisonRow: some View {
         let comparison = model.comparison
-        let previousName = LedgerFormat.monthName(model.month.previous)
+        let previousName = LedgerFormat.name(model.month.previous, model.periods)
         let difference = LedgerFormat.spokenYen(abs(comparison.differenceYen))
         return AdaptiveStack(spacing: Spacing.xs) {
             HStack(spacing: 4) {
@@ -123,7 +126,7 @@ struct SummaryView: View {
                 }
             }
             if model.summary.categories.isEmpty {
-                Text("summary.empty")
+                Text(isPayPeriod ? "summary.empty.period" : "summary.empty")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity)

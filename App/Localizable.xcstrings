@@ -18,6 +18,23 @@
         }
       }
     },
+    "analysis.closed.note.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This period has ended, so its budget can't be changed here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了した期間の予算はここでは変更できません。"
+          }
+        }
+      }
+    },
     "analysis.driver.hint": {
       "extractionState": "manual",
       "localizations": {
@@ -239,6 +256,23 @@
         }
       }
     },
+    "analysis.guidance.title.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the rest of the period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の残り"
+          }
+        }
+      }
+    },
     "analysis.guidance.weekly": {
       "extractionState": "manual",
       "localizations": {
@@ -307,6 +341,23 @@
         }
       }
     },
+    "analysis.limited.message.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparisons with your usual spending start after your first full period with expenses. For now, here are your largest categories."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を記録した期間が1期分そろうと、いつもの支出と比較できます。今は支出の多いカテゴリを表示しています。"
+          }
+        }
+      }
+    },
     "analysis.limited.title": {
       "extractionState": "manual",
       "localizations": {
@@ -337,6 +388,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@の月全体と比較しています。"
+          }
+        }
+      }
+    },
+    "analysis.method.closed.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with the full periods of %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の期間全体と比較しています。"
           }
         }
       }
@@ -392,6 +460,23 @@
         }
       }
     },
+    "analysis.method.limited.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no earlier period with expenses to compare with yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比較できる過去の期間の記録はまだありません。"
+          }
+        }
+      }
+    },
     "analysis.method.projectionLater %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -405,6 +490,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "月末の見込みは%lld日から表示します。"
+          }
+        }
+      }
+    },
+    "analysis.method.projectionLater.period %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The end-of-period estimate appears from day %lld of the period."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期末の見込みは期間の%lld日目から表示します。"
           }
         }
       }
@@ -443,6 +545,23 @@
         }
       }
     },
+    "analysis.none.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This period is no longer over its budget or on pace to go over."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期は予算の超過も、超過の見込みもなくなりました。"
+          }
+        }
+      }
+    },
     "analysis.overBy": {
       "extractionState": "manual",
       "localizations": {
@@ -473,6 +592,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "月末の見込み"
+          }
+        }
+      }
+    },
+    "analysis.projection.label.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-of-period estimate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期末の見込み"
           }
         }
       }
@@ -591,6 +727,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "終了した月 · 閲覧のみ"
+          }
+        }
+      }
+    },
+    "analysis.status.closed.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed period · Read only"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了した期間 · 閲覧のみ"
           }
         }
       }
@@ -765,6 +918,23 @@
         }
       }
     },
+    "budget.amount.help.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole yen. Counts every expense dated in this period, scanned or typed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "円単位で入力します。日付が今期に入るすべての支出（読み取り・手入力）が対象です。"
+          }
+        }
+      }
+    },
     "budget.amount.label": {
       "extractionState": "manual",
       "localizations": {
@@ -778,6 +948,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "月の上限 · 円"
+          }
+        }
+      }
+    },
+    "budget.amount.label.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit per period · yen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "期間ごとの上限 · 円"
           }
         }
       }
@@ -816,6 +1003,23 @@
         }
       }
     },
+    "budget.card.title.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your budget"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の予算"
+          }
+        }
+      }
+    },
     "budget.closed": {
       "extractionState": "manual",
       "localizations": {
@@ -829,6 +1033,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "過去の月 · 閲覧のみ"
+          }
+        }
+      }
+    },
+    "budget.closed.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Past period · view only"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過去の期間 · 閲覧のみ"
           }
         }
       }
@@ -867,6 +1088,23 @@
         }
       }
     },
+    "budget.cta.message.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See what's left this period and how much you can spend this week."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の残りと、今週使える金額がわかります。"
+          }
+        }
+      }
+    },
     "budget.cta.title": {
       "extractionState": "manual",
       "localizations": {
@@ -880,6 +1118,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "月の予算を設定しましょう"
+          }
+        }
+      }
+    },
+    "budget.cta.title.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a budget for this period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の予算を設定しましょう"
           }
         }
       }
@@ -918,6 +1173,23 @@
         }
       }
     },
+    "budget.left.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left this period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の残り"
+          }
+        }
+      }
+    },
     "budget.note": {
       "extractionState": "manual",
       "localizations": {
@@ -931,6 +1203,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "記録した支出だけを集計します。過去の月は編集できません。"
+          }
+        }
+      }
+    },
+    "budget.note.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only expenses you record are counted. Past periods can't be edited."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録した支出だけを集計します。過去の期間は編集できません。"
           }
         }
       }
@@ -1139,6 +1428,40 @@
         }
       }
     },
+    "budget.remove.message.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your receipts stay. Progress and alerts stop for this period."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシートは残ります。この期間の進み具合とアラートは止まります。"
+          }
+        }
+      }
+    },
+    "budget.remove.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this period's budget"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の予算を削除"
+          }
+        }
+      }
+    },
     "budget.remove.title %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1309,6 +1632,23 @@
         }
       }
     },
+    "budget.template.off.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: this budget applies to %@ only. You'll set each period yourself."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ：%@だけの予算です。期間ごとにご自身で設定します。"
+          }
+        }
+      }
+    },
     "budget.template.on %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1343,6 +1683,40 @@
         }
       }
     },
+    "budget.template.on.noAmount.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On: %@ and later start with the amount above. Periods you've already set stay as they are."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン：%@以降は上の金額から始まります。設定済みの期間は変わりません。"
+          }
+        }
+      }
+    },
+    "budget.template.on.period %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On: %1$@ and later start with %2$@. Periods you've already set stay as they are."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン：%1$@以降は%2$@から始まります。設定済みの期間は変わりません。"
+          }
+        }
+      }
+    },
     "budget.template.title": {
       "extractionState": "manual",
       "localizations": {
@@ -1356,6 +1730,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "来月以降もこの金額を使う"
+          }
+        }
+      }
+    },
+    "budget.template.title.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this amount for future periods"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来期以降もこの金額を使う"
           }
         }
       }
@@ -1406,6 +1797,23 @@
         }
       }
     },
+    "budget.week.explain.period %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's left, spread over the %lld days remaining in this period. It updates as you spend."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残りの予算を今期の残り%lld日で割った目安です。支出に合わせて変わります。"
+          }
+        }
+      }
+    },
     "budget.week.lastDay %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1419,6 +1827,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今日は%@の最終日なので、残りの全額です。"
+          }
+        }
+      }
+    },
+    "budget.week.lastDay.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today is the last day of this period, so this is everything that's left."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日は今期の最終日なので、残りの全額です。"
           }
         }
       }
@@ -1491,6 +1916,23 @@
         }
       }
     },
+    "budget.week.usedUp.period %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@'s budget is used up. The next period starts %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の予算を使い切りました。次の期間は%2$@からです。"
+          }
+        }
+      }
+    },
     "budgetReview.amount.keepHint": {
       "extractionState": "manual",
       "localizations": {
@@ -1521,6 +1963,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい月の予算"
+          }
+        }
+      }
+    },
+    "budgetReview.amount.label.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New budget per period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい期間の予算"
           }
         }
       }
@@ -1593,6 +2052,23 @@
         }
       }
     },
+    "budgetReview.choice.future.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From this period on"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期以降に適用する"
+          }
+        }
+      }
+    },
     "budgetReview.choice.keep": {
       "extractionState": "manual",
       "localizations": {
@@ -1657,6 +2133,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@の予算だけを変更します。来月以降は変わりません。"
+          }
+        }
+      }
+    },
+    "budgetReview.choice.month.detail.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes %@ only. Future periods are not changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の予算だけを変更します。来期以降は変わりません。"
+          }
+        }
+      }
+    },
+    "budgetReview.choice.month.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This period only"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期のみ変更する"
           }
         }
       }
@@ -1843,6 +2353,23 @@
         }
       }
     },
+    "budgetReview.preview.invalid.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid amount to see what it would mean for this period."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効な金額を入力すると、今期の目安が表示されます。"
+          }
+        }
+      }
+    },
     "budgetReview.preview.note": {
       "extractionState": "manual",
       "localizations": {
@@ -1856,6 +2383,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今月の残りの目安です。確定するまで予算は変わりません。"
+          }
+        }
+      }
+    },
+    "budgetReview.preview.note.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guides for the rest of the period, not limits. Nothing changes until you confirm."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の残りの目安です。確定するまで予算は変わりません。"
           }
         }
       }
@@ -1957,6 +2501,23 @@
         }
       }
     },
+    "budgetReview.reason.limited.period %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A suggestion needs at least %lld earlier periods with expenses. You can still change the budget yourself."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予算の提案には、支出を記録した過去の期間が%lld期分必要です。予算は手動で変更できます。"
+          }
+        }
+      }
+    },
     "budgetReview.reason.lower %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -1970,6 +2531,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "直近%lldか月は、どの月も支出が予算の70%%未満でした。"
+          }
+        }
+      }
+    },
+    "budgetReview.reason.lower.period %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You spent less than 70%% of your budget in each of the last %lld periods."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直近%lld期は、どの期間も支出が予算の70%%未満でした。"
           }
         }
       }
@@ -2021,6 +2599,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "直近%2$lldか月のうち2か月以上で、%1$@がいつもより増えています。"
+          }
+        }
+      }
+    },
+    "budgetReview.reason.raise.period %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has been above its usual level in at least 2 of the last %2$lld periods."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直近%2$lld期のうち2期以上で、%1$@がいつもより増えています。"
           }
         }
       }
@@ -3020,6 +3615,40 @@
         }
       }
     },
+    "export.thisPeriod %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This period · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期 · %@"
+          }
+        }
+      }
+    },
+    "export.thisPeriod.spoken %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This period, %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期、%@"
+          }
+        }
+      }
+    },
     "export.title": {
       "extractionState": "manual",
       "localizations": {
@@ -3050,6 +3679,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@年 · 1年分"
+          }
+        }
+      }
+    },
+    "export.year.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 12 periods named in %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@年の1月分〜12月分の期間です。"
           }
         }
       }
@@ -3224,6 +3870,23 @@
         }
       }
     },
+    "filtered.empty.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No expenses here this period."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の該当する支出はありません。"
+          }
+        }
+      }
+    },
     "filtered.tag %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3292,6 +3955,23 @@
         }
       }
     },
+    "insight.card.limited.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparisons with your usual spending start after your first full period with expenses."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支出を記録した期間が1期分そろうと、いつもの支出と比較できます。"
+          }
+        }
+      }
+    },
     "insight.card.onPace.title": {
       "extractionState": "manual",
       "localizations": {
@@ -3305,6 +3985,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今月のペースに注意"
+          }
+        }
+      }
+    },
+    "insight.card.onPace.title.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heads up"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期のペースに注意"
           }
         }
       }
@@ -3339,6 +4036,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "このペースだと、月末には約%@になる見込みです。"
+          }
+        }
+      }
+    },
+    "insight.card.projection.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, about %@ by the end of the period."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このペースだと、期末には約%@になる見込みです。"
           }
         }
       }
@@ -3479,6 +4193,23 @@
         }
       }
     },
+    "insight.driver.newSpending.period %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New this period: %1$@, %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期初めての支出：%1$@、%2$@。"
+          }
+        }
+      }
+    },
     "insight.driver.shareOfBudget %@ %lld %@": {
       "extractionState": "manual",
       "localizations": {
@@ -3581,6 +4312,23 @@
         }
       }
     },
+    "insight.kind.newSpending.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New this period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期初めての支出"
+          }
+        }
+      }
+    },
     "insight.kind.shareOfBudget": {
       "extractionState": "manual",
       "localizations": {
@@ -3649,6 +4397,40 @@
         }
       }
     },
+    "insight.suggest.categoryIncrease.over.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping it to %@ for the rest of the period limits further overspending."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の残りはこのカテゴリを%@までに抑えると、これ以上の超過を抑えられます。"
+          }
+        }
+      }
+    },
+    "insight.suggest.categoryIncrease.period %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping it to %@ for the rest of the period brings you back on track."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の残りはこのカテゴリを%@までに抑えると、いつものペースに戻せます。"
+          }
+        }
+      }
+    },
     "insight.suggest.categoryIncrease.reached": {
       "extractionState": "manual",
       "localizations": {
@@ -3662,6 +4444,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "すでにいつもの1か月分に達しています。ここを控えると、これ以上の超過を抑えられます。"
+          }
+        }
+      }
+    },
+    "insight.suggest.categoryIncrease.reached.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has already reached a usual period's amount, so spending less here limits further overspending."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでにいつもの1期分に達しています。ここを控えると、これ以上の超過を抑えられます。"
           }
         }
       }
@@ -3802,6 +4601,23 @@
         }
       }
     },
+    "ledger.empty.message.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing recorded this period yet. Scan a receipt, choose a photo of one, or type an expense in yourself."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この期間の記録はまだありません。レシートを撮影するか、写真を選ぶか、手入力で追加してください。"
+          }
+        }
+      }
+    },
     "ledger.empty.title": {
       "extractionState": "manual",
       "localizations": {
@@ -3916,6 +4732,23 @@
         }
       }
     },
+    "ledger.month.next.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の期間"
+          }
+        }
+      }
+    },
     "ledger.month.previous": {
       "extractionState": "manual",
       "localizations": {
@@ -3929,6 +4762,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "前の月"
+          }
+        }
+      }
+    },
+    "ledger.month.previous.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の期間"
           }
         }
       }
@@ -5882,6 +6732,23 @@
         }
       }
     },
+    "settings.alerts.footer.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each alert comes once a period. Only spending you record in Kakeibo counts. Lock-screen alerts never show amounts or store names, and iOS decides when they appear."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アラートは1期間に1回ずつです。Kakeiboに記録した支出だけが対象です。ロック画面の通知に金額や店名は表示されません。通知がいつ表示されるかはiOSが決めます。"
+          }
+        }
+      }
+    },
     "settings.alerts.openSettings": {
       "extractionState": "manual",
       "localizations": {
@@ -6014,6 +6881,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "今月の予算の80%と100%で通知します"
+          }
+        }
+      }
+    },
+    "settings.alerts.toggle.detail.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At 80% and 100% of this period's budget"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今期の予算の80%と100%で通知します"
           }
         }
       }
@@ -6421,6 +7305,23 @@
         }
       }
     },
+    "summary.empty.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing spent this period yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この期間の支出はまだありません。"
+          }
+        }
+      }
+    },
     "summary.exportMonth": {
       "extractionState": "manual",
       "localizations": {
@@ -6434,6 +7335,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "この月を書き出す"
+          }
+        }
+      }
+    },
+    "summary.exportMonth.period": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export this period"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この期間を書き出す"
           }
         }
       }

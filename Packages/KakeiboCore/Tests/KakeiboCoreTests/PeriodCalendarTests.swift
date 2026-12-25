@@ -42,6 +42,24 @@ private func expectContiguous(_ calendar: PeriodCalendar, from first: String, to
 @Suite struct PeriodCalendarTests {
     // MARK: Calendar mode
 
+    @Test func tellsCalendarMonthsFromPayPeriods() {
+        #expect(PeriodCalendar.calendarMonths.isCalendarMonth(month("2028-02")))
+        for cycle in everyPayday where cycle != payday(1) {
+            var period = month("2026-01")
+            while period <= month("2028-12") {
+                #expect(!always(cycle).isCalendarMonth(period), "\(cycle) \(period.key)")
+                period = period.next
+            }
+        }
+        #expect(always(payday(1)).isCalendarMonth(month("2026-12")))
+
+        // Payday 25 from December: November ends early, so it is not a calendar month either.
+        let changed = PeriodCalendar(changes: [CycleChange(firstPeriod: month("2026-12"), cycle: payday(25))])
+        #expect(changed.isCalendarMonth(month("2026-10")))
+        #expect(!changed.isCalendarMonth(month("2026-11")))
+        #expect(!changed.isCalendarMonth(month("2026-12")))
+    }
+
     @Test func calendarModeIsTheCalendarMonth() {
         #expect(PeriodCalendar.calendarMonths.changes.isEmpty)
         for calendar in [PeriodCalendar.calendarMonths, always(.calendarMonth), always(payday(1))] {
